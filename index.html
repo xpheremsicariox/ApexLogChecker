@@ -1,0 +1,1402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Apex Log Checker</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#070b12; --bg2:#0b1220; --panel:#0e1729; --panel2:#111e35;
+    --line:#22365a; --line-soft:#1a2a47;
+    --text:#eef4ff; --muted:#a9bcdc; --faint:#7e93b8;
+    --blue:#2ea6ff; --blue-dark:#0b3d66; --red:#ff3b4e; --red-dark:#4a1019;
+    --amber:#ffb02e; --green:#2ee59d; --orange:#ff7a3d; --purple:#c792ff;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:
+      radial-gradient(900px 420px at 85% -80px, rgba(46,166,255,.16), transparent 60%),
+      radial-gradient(700px 380px at -10% 240px, rgba(255,59,78,.10), transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    color:var(--text); font-family:var(--sans); font-size:17px; line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .stripe{ height:6px; background:linear-gradient(90deg,var(--blue) 0 55%,var(--red) 55% 100%); }
+  main{ max-width:940px; margin:0 auto; padding:22px 16px 56px; }
+  .brand{ margin:0 0 4px; font-weight:850; letter-spacing:.18em; font-size:14px; color:var(--blue); }
+  .brand .dot{ color:var(--red); } .brand .who{ color:var(--muted); }
+  h1{ font-size:clamp(28px,6vw,40px); line-height:1.12; margin:6px 0 8px; letter-spacing:.01em; }
+  h1 .thin{ color:var(--blue); }
+  .lede{ color:var(--muted); font-size:18px; margin:0 0 16px; max-width:44em; }
+  .privacy{
+    display:flex; gap:12px; align-items:flex-start;
+    background:rgba(46,166,255,.10); border:1px solid var(--blue-dark);
+    border-radius:14px; padding:14px 16px; margin:0 0 22px; font-size:16px;
+  }
+  .privacy svg{ flex:0 0 auto; margin-top:2px; }
+  .privacy strong{ color:#bfe3ff; }
+  section{ margin:0 0 26px; }
+  h2{ font-size:21px; margin:0 0 12px; display:flex; align-items:center; gap:10px; }
+  h2 .step{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:32px; height:32px; border-radius:9px; flex:0 0 auto;
+    background:var(--blue-dark); color:#bfe3ff; font-size:17px; font-weight:800;
+    border:1px solid var(--line);
+  }
+  .card{ background:var(--panel); border:1px solid var(--line-soft); border-radius:18px; padding:18px; }
+  .card.dragover{ border-color:var(--blue); background:rgba(46,166,255,.10); }
+  button{ font-family:inherit; cursor:pointer; }
+  button:focus-visible, textarea:focus-visible, summary:focus-visible, label.upload:focus-within{
+    outline:3px solid var(--blue); outline-offset:2px;
+  }
+  .big-btn{
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    width:100%; min-height:64px; padding:14px 18px; border-radius:16px;
+    font-size:19px; font-weight:800; letter-spacing:.01em; text-align:center;
+    border:1px solid transparent; color:var(--text); text-decoration:none;
+  }
+  .big-btn:active{ transform:translateY(1px); }
+  .big-btn svg{ flex:0 0 auto; }
+  .btn-sample{ background:linear-gradient(180deg,#1593f2,#0b6fc4); border-color:#3db1ff; box-shadow:0 8px 26px rgba(46,166,255,.28); }
+  .btn-sample small{ display:block; font-size:15px; font-weight:600; color:#d8efff; }
+  .btn-upload{ background:var(--panel2); border-color:var(--line); }
+  .btn-analyze{ background:linear-gradient(180deg,#e8263c,#b30f24); border-color:#ff5a6c; box-shadow:0 8px 26px rgba(255,59,78,.24); }
+  .btn-ghost{ background:transparent; border-color:var(--line); color:var(--muted); min-height:56px; font-size:17px; }
+  .or{ display:flex; align-items:center; gap:14px; color:var(--faint); font-weight:700; margin:18px 2px; font-size:15px; letter-spacing:.14em; }
+  .or::before,.or::after{ content:""; flex:1; height:1px; background:var(--line-soft); }
+  label.upload{ position:relative; }
+  label.upload input{ position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
+  .file-note{ color:var(--muted); font-size:15px; margin:10px 2px 0; }
+  textarea{
+    width:100%; min-height:170px; resize:vertical; border-radius:14px;
+    background:#060c17; color:var(--text); border:1px solid var(--line);
+    padding:14px; font-family:var(--mono); font-size:15px; line-height:1.45;
+  }
+  textarea::placeholder{ color:var(--faint); font-family:var(--sans); font-size:16px; }
+  .paste-actions{ margin-top:14px; display:grid; gap:12px; }
+  .msg{ border-radius:14px; padding:16px; font-size:17px; margin:0 0 22px; display:none; }
+  .msg.show{ display:block; }
+  .msg.warn{ background:rgba(255,176,46,.12); border:1px solid #6b4a08; color:#ffe3ae; }
+  .msg.info{ background:rgba(46,166,255,.12); border:1px solid var(--blue-dark); color:#cfeaff; }
+
+  /* Results */
+  #results{ display:none; }
+  #results.show{ display:block; }
+  .verdict{ border-radius:18px; padding:20px; border:1px solid var(--line); background:var(--panel); margin-bottom:16px; }
+  .verdict .kicker{ font-size:14px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); margin:0 0 6px; }
+  .verdict .headline{ font-size:clamp(23px,5.4vw,31px); font-weight:850; line-height:1.22; margin:0 0 8px; overflow-wrap:anywhere; }
+  .verdict .detail{ color:var(--muted); margin:0; font-size:17px; }
+  .verdict.crash{ border-color:#7a1d2a; background:linear-gradient(180deg,rgba(255,59,78,.14),var(--panel) 70%); }
+  .verdict.crash .headline{ color:#ffb3bb; }
+  .verdict.fail{ border-color:#6b4a08; background:linear-gradient(180deg,rgba(255,176,46,.13),var(--panel) 70%); }
+  .verdict.fail .headline{ color:#ffd88a; }
+  .verdict.ok{ border-color:#0f5c40; background:linear-gradient(180deg,rgba(46,229,157,.12),var(--panel) 70%); }
+  .verdict.ok .headline{ color:#9df2cd; }
+  .pills{ display:flex; flex-wrap:wrap; gap:9px; margin-top:16px; }
+  .pill{
+    display:inline-flex; align-items:center; gap:8px; padding:8px 13px; border-radius:999px;
+    background:#0a1426; border:1px solid var(--line); font-size:15px; font-weight:700; color:var(--muted);
+  }
+  .pill strong{ color:var(--text); }
+  .pill .dot{ width:10px; height:10px; border-radius:50%; background:var(--faint); flex:0 0 auto; }
+  .pill.bad .dot{ background:var(--red); } .pill.warnp .dot{ background:var(--amber); }
+  .pill.good .dot{ background:var(--green); } .pill.infop .dot{ background:var(--blue); }
+  .apex-flag{
+    display:none; margin-top:14px; padding:12px 14px; border-radius:12px;
+    background:var(--red-dark); border:1px solid #8a2434; color:#ffd3d9; font-weight:700; font-size:16px;
+  }
+  .apex-flag.show{ display:block; }
+  .stats{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:16px; }
+  .stat{ background:var(--panel); border:1px solid var(--line-soft); border-radius:16px; padding:16px; text-align:center; }
+  .stat .num{ font-size:34px; font-weight:850; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .stat .lbl{ color:var(--muted); font-size:15px; font-weight:700; margin-top:2px; }
+  .stat.err .num{ color:var(--red); } .stat.exc .num{ color:var(--orange); }
+  .stat.warn .num{ color:var(--amber); } .stat.fail .num{ color:var(--purple); }
+  .grid{ display:grid; gap:16px; }
+  .panel{ background:var(--panel); border:1px solid var(--line-soft); border-radius:18px; padding:18px; }
+  .panel h3{ margin:0 0 6px; font-size:19px; }
+  .panel .sub-note{ color:var(--faint); font-size:15px; margin:0 0 14px; }
+  .panel p{ margin:0 0 10px; color:var(--muted); }
+  .panel p:last-child{ margin-bottom:0; }
+
+  /* Fix plan */
+  ol.fixplan{ list-style:none; margin:0; padding:0; display:grid; gap:14px; counter-reset:fix; }
+  ol.fixplan li{ display:flex; gap:14px; align-items:flex-start; }
+  ol.fixplan .n{
+    counter-increment:fix; flex:0 0 auto; width:34px; height:34px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--blue-dark); border:1px solid var(--blue); color:#d8efff;
+    font-weight:850; font-size:17px; margin-top:1px;
+  }
+  ol.fixplan .n::before{ content:counter(fix); }
+  ol.fixplan li:first-child .n{ background:#b30f24; border-color:#ff5a6c; color:#fff; }
+  ol.fixplan .body{ min-width:0; }
+  ol.fixplan .t{ font-weight:800; display:block; overflow-wrap:anywhere; }
+  ol.fixplan .d{ color:var(--muted); display:block; margin-top:2px; overflow-wrap:anywhere; }
+
+  /* Findings */
+  ul.findings{ list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  ul.findings li{ display:flex; gap:12px; align-items:flex-start; padding:12px 14px; background:#0a1426; border:1px solid var(--line-soft); border-radius:14px; }
+  ul.findings .sev{ flex:0 0 auto; width:12px; height:12px; border-radius:50%; margin-top:7px; background:var(--faint); }
+  ul.findings li.critical .sev{ background:var(--red); box-shadow:0 0 0 4px rgba(255,59,78,.18); }
+  ul.findings li.high .sev{ background:var(--orange); }
+  ul.findings li.medium .sev{ background:var(--amber); }
+  ul.findings li.low .sev{ background:var(--blue); }
+  ul.findings li.info .sev{ background:var(--green); }
+  ul.findings .t{ font-weight:800; display:block; overflow-wrap:anywhere; }
+  ul.findings .d{ color:var(--muted); font-size:15.5px; display:block; margin-top:2px; overflow-wrap:anywhere; }
+
+  dl.rows{ margin:0; display:grid; gap:10px; }
+  dl.rows div{ display:flex; justify-content:space-between; gap:16px; padding:10px 12px; background:#0a1426; border:1px solid var(--line-soft); border-radius:12px; }
+  dl.rows dt{ color:var(--muted); font-weight:700; flex:0 0 auto; }
+  dl.rows dd{ margin:0; font-family:var(--mono); font-size:15.5px; text-align:right; overflow-wrap:anywhere; }
+  dl.rows dd.plain-dd{ font-family:var(--sans); }
+  ul.chips{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:9px; }
+  ul.chips li{
+    padding:9px 13px; border-radius:999px; background:#0a1426; border:1px solid var(--line);
+    font-size:16px; font-weight:650; display:inline-flex; align-items:center; gap:8px; max-width:100%;
+    overflow-wrap:anywhere;
+  }
+  ul.chips li.apex{ border-color:var(--blue); background:rgba(46,166,255,.14); color:#cfeaff; }
+  ul.chips li.bad{ border-color:#7a1d2a; background:rgba(255,59,78,.12); color:#ffc9cf; }
+  ul.chips li.legacy{ border-color:#6b4a08; background:rgba(255,176,46,.10); color:#ffe3ae; }
+  .tag{ font-size:12.5px; font-weight:850; letter-spacing:.1em; padding:3px 8px; border-radius:999px; background:var(--blue); color:#04182e; }
+  .tag.red{ background:var(--red); color:#fff; }
+  .tag.amber{ background:var(--amber); color:#2e1e00; }
+  ul.plain{ margin:0; padding-left:22px; color:var(--text); }
+  ul.plain li{ margin:0 0 10px; overflow-wrap:anywhere; }
+  ul.plain li:last-child{ margin-bottom:0; }
+  ul.plain .sub{ color:var(--muted); font-size:15.5px; display:block; }
+  .mono{ font-family:var(--mono); font-size:15px; overflow-wrap:anywhere; }
+  .breakdown{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .breakdown li{ padding:11px 13px; background:#0a1426; border:1px solid var(--line-soft); border-radius:12px; }
+  .breakdown .top{ display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+  .breakdown .name{ font-family:var(--mono); font-size:15.5px; font-weight:700; overflow-wrap:anywhere; }
+  .breakdown .count{ flex:0 0 auto; font-weight:850; color:var(--orange); font-variant-numeric:tabular-nums; }
+  .breakdown .d{ color:var(--muted); font-size:15px; margin-top:3px; }
+  .activity{ list-style:none; margin:14px 0 0; padding:0; display:grid; gap:9px; }
+  .activity li{ padding:10px 13px; background:#060c17; border:1px solid var(--line-soft); border-radius:12px; font-size:15.5px; color:#c9d9f5; overflow-wrap:anywhere; }
+  .activity .when{ color:var(--faint); font-family:var(--mono); font-size:13.5px; display:block; margin-bottom:2px; }
+  details.exact{ margin-top:14px; border:1px solid var(--line); border-radius:14px; background:#060c17; }
+  details.exact summary{
+    min-height:56px; display:flex; align-items:center; padding:12px 16px;
+    font-weight:800; font-size:17px; cursor:pointer; color:#bfe3ff; list-style:none;
+  }
+  details.exact summary::-webkit-details-marker{ display:none; }
+  details.exact summary::after{ content:"▾"; margin-left:auto; font-size:20px; }
+  details.exact[open] summary::after{ content:"▴"; }
+  details.exact pre{
+    margin:0; padding:0 16px 16px; font-family:var(--mono); font-size:13.5px; line-height:1.55;
+    white-space:pre-wrap; overflow-wrap:anywhere; color:#c9d9f5;
+  }
+  .copy-row{ display:grid; gap:12px; margin-top:16px; }
+  .copied{ color:var(--green); font-weight:750; text-align:center; min-height:26px; margin:0; font-size:16px; }
+  .source-line{ color:var(--faint); font-size:15px; margin:14px 2px 0; overflow-wrap:anywhere; }
+  footer{ color:var(--faint); font-size:15px; margin-top:34px; border-top:1px solid var(--line-soft); padding-top:18px; }
+  footer p{ margin:0 0 8px; }
+  @media (min-width:720px){
+    main{ padding:34px 24px 64px; }
+    .stats{ grid-template-columns:repeat(4,1fr); }
+    .grid.two{ grid-template-columns:1fr 1fr; align-items:start; }
+    .paste-actions{ grid-template-columns:1fr auto; }
+    .paste-actions .btn-ghost{ width:auto; padding-left:26px; padding-right:26px; }
+    .copy-row{ grid-template-columns:1fr 1fr auto; }
+    .copy-row .btn-ghost{ width:auto; padding-left:26px; padding-right:26px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; }
+    .big-btn:active{ transform:none; }
+  }
+</style>
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+<main>
+  <p class="brand">APEX HQ <span class="dot">·</span> <span class="who">PHEREM SICARIO</span></p>
+  <h1>Check a <span class="thin">RagePluginHook</span> log</h1>
+  <p class="lede">Crashed in LSPDFR? Drop the log in here and get the full picture — what most likely went wrong, everything else hiding in the log, and a fix plan in the order to try it. Works right on your phone, no PC program needed.</p>
+
+  <p class="privacy">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="#2ea6ff" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#2ee59d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span><strong>Your log never leaves this device.</strong> The check runs entirely in your browser — nothing is uploaded, sent, or saved. Close the page and it's gone.</span>
+  </p>
+
+  <div class="msg" id="msg" role="status"></div>
+
+  <section aria-labelledby="get-log">
+    <h2 id="get-log"><span class="step">1</span> Get your log in here</h2>
+    <div class="card" id="dropCard">
+      <button type="button" class="big-btn btn-sample" id="sampleBtn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5z" fill="#fff"/></svg>
+        <span>Try sample log<small>One tap — see exactly how it works, crash and all</small></span>
+      </button>
+
+      <div class="or">OR</div>
+
+      <label class="big-btn btn-upload upload" for="fileInput">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5" stroke="#2ea6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-3" stroke="#2ea6ff" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Upload RagePluginHook.log</span>
+        <input type="file" id="fileInput" accept=".log,.txt,text/plain" />
+      </label>
+      <p class="file-note">On PC it's in your main GTA V folder, named <span class="mono">RagePluginHook.log</span>. You can also pick any <span class="mono">.log</span> or <span class="mono">.txt</span> copy of it — or drag the file onto this box.</p>
+
+      <div class="or">OR</div>
+
+      <label for="pasteBox" style="font-weight:800; display:block; margin-bottom:10px;">Paste the log text</label>
+      <textarea id="pasteBox" placeholder="Paste the whole RagePluginHook.log here — or just the last chunk from around the crash…" spellcheck="false"></textarea>
+      <div class="paste-actions">
+        <button type="button" class="big-btn btn-analyze" id="pasteBtn">Check pasted log</button>
+        <button type="button" class="big-btn btn-ghost" id="clearBtn">Clear</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" aria-live="polite" aria-labelledby="verdictHeadline">
+    <h2><span class="step">2</span> Your verdict</h2>
+    <div class="verdict" id="verdictBox">
+      <p class="kicker">Most likely cause</p>
+      <p class="headline" id="verdictHeadline"></p>
+      <p class="detail" id="verdictDetail"></p>
+      <div class="pills" id="verdictPills"></div>
+      <p class="apex-flag" id="apexFlag"></p>
+    </div>
+
+    <div class="stats">
+      <div class="stat err"><div class="num" id="statErrors">0</div><div class="lbl">Error lines</div></div>
+      <div class="stat exc"><div class="num" id="statExceptions">0</div><div class="lbl">Exceptions</div></div>
+      <div class="stat warn"><div class="num" id="statWarnings">0</div><div class="lbl">Warnings</div></div>
+      <div class="stat fail"><div class="num" id="statFailed">0</div><div class="lbl">Failed to load</div></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>Fix plan — try these in order</h3>
+      <p class="sub-note">Start at the top. Retest after each step so you know what actually fixed it.</p>
+      <ol class="fixplan" id="fixList"></ol>
+    </div>
+
+    <div class="grid two">
+      <div class="panel">
+        <h3>Everything found in this log</h3>
+        <p class="sub-note">Worst first. Red and orange need attention; blue is just worth knowing.</p>
+        <ul class="findings" id="findingsList"></ul>
+      </div>
+
+      <div class="panel">
+        <h3>Session timeline</h3>
+        <p class="sub-note">How this session played out, from the log's own timestamps.</p>
+        <dl class="rows" id="timelineRows"></dl>
+        <ul class="activity" id="activityList"></ul>
+      </div>
+    </div>
+
+    <div class="grid two" style="margin-top:16px;">
+      <div class="panel">
+        <h3>Versions found</h3>
+        <p class="sub-note">Mismatched versions are behind a lot of LSPDFR crashes.</p>
+        <dl class="rows">
+          <div><dt>RagePluginHook</dt><dd id="vRph">—</dd></div>
+          <div><dt>LSPDFR</dt><dd id="vLspdfr">—</dd></div>
+          <div><dt>GTA V</dt><dd id="vGta">—</dd></div>
+        </dl>
+        <p class="source-line" id="sourceLine"></p>
+      </div>
+
+      <div class="panel">
+        <h3>Error breakdown</h3>
+        <p class="sub-note">What kind of errors these are, in plain English.</p>
+        <ul class="breakdown" id="breakdownList"></ul>
+        <p id="breakdownEmpty">No exceptions in this log — nothing to break down.</p>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px;">
+      <div class="panel">
+        <h3 id="loadedTitle">Plugins loaded</h3>
+        <p class="sub-note"><span class="tag">APEX</span> marks Apex HQ plugins. <span class="tag amber">OLDER</span> marks older-generation plugins worth checking for updates.</p>
+        <ul class="chips" id="loadedList"></ul>
+        <p id="loadedEmpty" style="display:none;">No plugin load lines found in this log. If you pasted only part of it, the load lines are near the top — paste the whole file for the full picture.</p>
+      </div>
+
+      <div class="grid two">
+        <div class="panel" id="failedPanel">
+          <h3>Plugins that failed to load</h3>
+          <ul class="chips" id="failedList"></ul>
+          <p id="failedEmpty">None — every plugin in this log loaded cleanly.</p>
+        </div>
+
+        <div class="panel" id="missingPanel">
+          <h3>Missing files &amp; dependencies</h3>
+          <ul class="plain" id="missingList"></ul>
+          <p id="missingEmpty">None found — no missing <span class="mono">.dll</span> or <span class="mono">.ini</span> complaints in this log.</p>
+        </div>
+      </div>
+
+      <div class="panel" id="crashPanel">
+        <h3 id="crashTitle">Last serious error in the log</h3>
+        <p id="crashSummary"></p>
+        <details class="exact" id="exactBox">
+          <summary>Show exact lines from the log</summary>
+          <pre id="exactLines"></pre>
+        </details>
+      </div>
+    </div>
+
+    <div class="copy-row">
+      <button type="button" class="big-btn btn-sample" id="copyBtn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke="#fff" stroke-width="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="#fff" stroke-width="2"/></svg>
+        <span>Copy Discord report</span>
+      </button>
+      <button type="button" class="big-btn btn-upload" id="downloadBtn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v12m0 0l4.5-4.5M12 16L7.5 11.5" stroke="#2ea6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-3" stroke="#2ea6ff" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Download full report</span>
+      </button>
+      <button type="button" class="big-btn btn-ghost" id="againBtn">Check another log</button>
+    </div>
+    <p class="copied" id="copiedNote" role="status"></p>
+    <p class="file-note" style="text-align:center;">The Discord report is short and clean for pasting into APEX HQ — Windows usernames in file paths are automatically blanked out.</p>
+  </section>
+
+  <footer>
+    <p><strong style="color:var(--muted);">Reading the verdict:</strong> a log can point at the most likely culprit, but it can't prove it. If the fix plan doesn't land it, the plugin-removal step in the plan will — the one whose removal stops the crash is your answer.</p>
+    <p>Tip: always grab the log right after the crash, before launching the game again — each launch overwrites <span class="mono">RagePluginHook.log</span>.</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var APEX_PLUGINS = ["ApexCallouts","ApexTactics","ApexCommon","FelonyDispatch","ApexAdjuster","ApexHookV","ApexFieldTraining"];
+  /* Older-generation plugins: still seen in logs, but built for much older LSPDFR.
+     Flagged as "check for a current version", never as a definite culprit. */
+  var LEGACY_PLUGINS = ["TrafficPolicer","ArrestManager","PoliceSmartRadio","AssortedCallouts","LSPDFR+","WildernessCallouts","CodeRedCallouts","PeterUCallouts","CrazyCallouts","MoreRadioChatter"];
+  var MAX_BYTES = 25 * 1024 * 1024;
+  var lastReport = "", lastFullReport = "";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var msgEl = $("msg"), resultsEl = $("results");
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function redact(s){
+    return String(s)
+      .replace(/([A-Za-z]:\\Users\\)[^\\\/\s'"]+/g, "$1...")
+      .replace(/(\\Users\\)[^\\\/\s'"]+/g, "$1...")
+      .replace(/(\/home\/)[^\/\s'"]+/g, "$1...")
+      .replace(/(\/Users\/)[^\/\s'"]+/g, "$1...");
+  }
+  function showMsg(kind, html){
+    msgEl.className = "msg show " + kind;
+    msgEl.innerHTML = html;
+    if (kind === "warn") msgEl.scrollIntoView({ behavior: "auto", block: "center" });
+  }
+  function hideMsg(){ msgEl.className = "msg"; msgEl.innerHTML = ""; }
+  function inList(list, name){
+    var n = String(name).toLowerCase().replace(/[^a-z0-9+]/g,"");
+    for (var i=0;i<list.length;i++){
+      if (list[i].toLowerCase().replace(/[^a-z0-9+]/g,"") === n) return true;
+    }
+    return false;
+  }
+  function isApex(name){ return inList(APEX_PLUGINS, name); }
+  function isLegacy(name){ return inList(LEGACY_PLUGINS, name); }
+  function cleanPluginName(raw){
+    if (!raw) return "";
+    var s = String(raw).trim().replace(/^["']|["']$/g,"");
+    s = s.split(/[\\/]/).pop();
+    s = s.replace(/\.dll$/i,"").replace(/\.asi$/i,"");
+    s = s.replace(/[.,;:]+$/,"").trim();
+    if (s.length < 2 || s.length > 80) return "";
+    if (/^(the|a|an|plugin|file|assembly)$/i.test(s)) return "";
+    return s;
+  }
+  function plural(n, word){ return n + " " + word + (n === 1 ? "" : "s"); }
+  function fmtDuration(sec){
+    if (sec == null || !isFinite(sec) || sec < 0) return "";
+    sec = Math.round(sec);
+    if (sec < 60) return sec + " sec";
+    var m = Math.floor(sec/60), s = sec % 60;
+    if (m < 60) return m + " min" + (s ? " " + s + " sec" : "");
+    var h = Math.floor(m/60);
+    return h + " hr " + (m % 60) + " min";
+  }
+
+  /* Plain-English meanings for the exception types LSPDFR logs throw most. */
+  var EXC_MEANING = {
+    "NullReferenceException": "The plugin tried to use something that wasn't there — a ped, vehicle, or backup unit that had already despawned or never spawned. Usually a bug in that plugin, sometimes triggered by another plugin removing the thing first.",
+    "FileNotFoundException": "A file the plugin needs is missing — most often a dependency .dll that wasn't installed, or was put in the wrong folder.",
+    "DirectoryNotFoundException": "A whole folder the plugin expects doesn't exist — usually part of the install was skipped or extracted to the wrong place.",
+    "DllNotFoundException": "A native .dll the plugin depends on is missing or blocked. Reinstall the plugin's full package, dependencies included.",
+    "BadImageFormatException": "A .dll is the wrong kind for this setup — wrong version, corrupted, or built for a different game/plugin version. Classic version-mismatch sign.",
+    "MissingMethodException": "The plugin is calling code that doesn't exist in the version of a dependency you have. The plugin and its dependencies are from different generations — update them together.",
+    "MissingFieldException": "Same story as MissingMethod: plugin and dependency versions don't match. Update the whole set together.",
+    "TypeLoadException": "A piece of code the plugin needs couldn't be loaded from its dependency — almost always a version mismatch between plugin and dependency.",
+    "FileLoadException": "A .dll was found but Windows refused to load it — often blocked after download, or a version conflict with another copy of the same file.",
+    "OutOfMemoryException": "The game ran out of memory it could use. Heavy vehicle/graphic packs and very high settings are the usual cause.",
+    "StackOverflowException": "Code looped on itself until it ran out of room. A plugin bug — note what you were doing and report it to that plugin's author.",
+    "AccessViolationException": "Native game/plugin code touched memory it shouldn't have. Can be a plugin bug, a bad game file, or an outdated hook after a game update.",
+    "IndexOutOfRangeException": "The plugin looked for item number X in a list that was shorter than expected — often a config list (vehicles, peds, locations) with fewer entries than the plugin expects.",
+    "ArgumentOutOfRangeException": "A value was outside the range the plugin allows — check the numbers in that plugin's .ini file.",
+    "ArgumentNullException": "The plugin was handed an empty value where it needed a real one — often a blank or missing line in its .ini config.",
+    "ArgumentException": "A value passed to the plugin was invalid — config entries (model names, key names, numbers) are the first place to look.",
+    "FormatException": "Text that should have been a number or a set format wasn't. Almost always a typo in an .ini config value.",
+    "KeyNotFoundException": "The plugin looked up a setting or entry that isn't in its config/data file. Restore the default config or add the missing entry.",
+    "InvalidOperationException": "The plugin tried to do something at a moment the game didn't allow it — timing/state bug, sometimes triggered by going on/off duty or a callout ending early.",
+    "IOException": "A file couldn't be read or written — locked by another program, read-only, or blocked by antivirus.",
+    "UnauthorizedAccessException": "Windows blocked access to a file or folder. Antivirus, read-only files, or a protected install folder are the usual causes.",
+    "TimeoutException": "Something the plugin was waiting on never answered — a spawn, a load, or a network/file operation stalled.",
+    "SEHException": "A crash down in native code, below where the log can see clearly. Treat the plugin named around it as the suspect and test without it.",
+    "OverflowException": "A number grew past what the plugin could hold — rare, and usually a plugin bug tied to a specific situation."
+  };
+  function excMeaning(type){
+    return EXC_MEANING[type] || "An error inside plugin code. The plugin named around it in the log is the place to start.";
+  }
+  var VERSION_MISMATCH = ["BadImageFormatException","MissingMethodException","MissingFieldException","TypeLoadException","FileLoadException"];
+  var CONFIG_EXC = ["FormatException","KeyNotFoundException","ArgumentNullException","ArgumentOutOfRangeException"];
+
+  /* ---------- sample log ---------- */
+  var SAMPLE = [
+    "[12/15/2026 9:41:02 PM.104] RAGE Plugin Hook v1.109.1334.16431",
+    "[12/15/2026 9:41:02 PM.118] Game: Grand Theft Auto V, version 1.0.3889.0 (build 3889)",
+    "[12/15/2026 9:41:02 PM.131] Launching game from C:\\Users\\PlayerOne\\Games\\Grand Theft Auto V\\GTA5.exe",
+    "[12/15/2026 9:41:05 PM.442] Loading plugin \"LSPD First Response\"",
+    "[12/15/2026 9:41:06 PM.009] LSPD First Response version 0.4.9.0 (LSPDFR) initialised",
+    "[12/15/2026 9:41:06 PM.215] Plugin \"LSPD First Response\" was loaded successfully.",
+    "[12/15/2026 9:41:07 PM.530] Loading plugin \"ApexCommon\"",
+    "[12/15/2026 9:41:07 PM.611] Plugin \"ApexCommon\" was loaded successfully.",
+    "[12/15/2026 9:41:07 PM.804] Loading plugin \"ApexTactics\"",
+    "[12/15/2026 9:41:08 PM.022] Plugin \"ApexTactics\" was loaded successfully.",
+    "[12/15/2026 9:41:08 PM.310] Loading plugin \"FelonyDispatch\"",
+    "[12/15/2026 9:41:08 PM.466] Plugin \"FelonyDispatch\" was loaded successfully.",
+    "[12/15/2026 9:41:08 PM.702] Loading plugin \"ApexCallouts\"",
+    "[12/15/2026 9:41:09 PM.015] Plugin \"ApexCallouts\" was loaded successfully.",
+    "[12/15/2026 9:41:09 PM.240] Loading plugin \"StopThePed\"",
+    "[12/15/2026 9:41:09 PM.512] Plugin \"StopThePed\" was loaded successfully.",
+    "[12/15/2026 9:41:09 PM.540] WARNING: StopThePed: could not parse value 'abc' for ArrestChance in StopThePed.ini, using default.",
+    "[12/15/2026 9:41:09 PM.733] Loading plugin \"UltimateBackup\"",
+    "[12/15/2026 9:41:09 PM.990] Plugin \"UltimateBackup\" was loaded successfully.",
+    "[12/15/2026 9:41:10 PM.188] Loading plugin \"TrafficPolicer\"",
+    "[12/15/2026 9:41:10 PM.204] WARNING: TrafficPolicer is an old plugin and may not be compatible with this LSPDFR version.",
+    "[12/15/2026 9:41:10 PM.219] ERROR: Failed to load plugin \"TrafficPolicer\": Could not load file or assembly 'Albo1125.Common, Version=6.6.4.0' or one of its dependencies. The system cannot find the file specified.",
+    "[12/15/2026 9:41:10 PM.219] System.IO.FileNotFoundException: Could not load file or assembly 'Albo1125.Common' — missing dependency Albo1125.Common.dll",
+    "[12/15/2026 9:41:14 PM.870] LSPD First Response: Going on duty...",
+    "[12/15/2026 9:41:15 PM.402] ApexTactics: Tactical loadout applied.",
+    "[12/15/2026 9:41:16 PM.118] FelonyDispatch: 8 callouts registered.",
+    "[12/15/2026 9:41:16 PM.540] ApexCallouts: 12 callouts registered.",
+    "[12/15/2026 9:47:31 PM.266] FelonyDispatch: Dispatching callout 'Armed Robbery' in Davis.",
+    "[12/15/2026 9:52:08 PM.913] ApexCallouts: Starting callout 'Officer Down' near Mission Row.",
+    "[12/15/2026 9:52:09 PM.104] WARNING: ApexCallouts: backup unit reference was null, retrying spawn.",
+    "[12/15/2026 9:52:09 PM.377] ERROR: ApexCallouts threw an unhandled exception and will be terminated.",
+    "[12/15/2026 9:52:09 PM.378] System.NullReferenceException: Object reference not set to an instance of an object.",
+    "[12/15/2026 9:52:09 PM.378]    at ApexCallouts.Callouts.OfficerDown.OnCalloutAccepted() in C:\\Users\\PlayerOne\\source\\ApexCallouts\\OfficerDown.cs:line 142",
+    "[12/15/2026 9:52:09 PM.378]    at LSPD_First_Response.Mod.Callouts.CalloutManager.StartCallout(Callout callout)",
+    "[12/15/2026 9:52:09 PM.379]    at Rage.Plugin.Process()",
+    "[12/15/2026 9:52:09 PM.501] Plugin \"ApexCallouts\" has crashed and was terminated by RagePluginHook."
+  ].join("\n");
+
+  /* ---------- parsing ---------- */
+  function firstMatch(text, regexes){
+    for (var i=0;i<regexes.length;i++){
+      var m = text.match(regexes[i]);
+      if (m && m[1]) return m[1].trim();
+    }
+    return "";
+  }
+  function parseTimestamp(line){
+    var m = line.match(/\[(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})(?:\s*([AP]M))?(?:\.(\d+))?\]/i);
+    if (m){
+      var hh = parseInt(m[4],10);
+      if (m[7]){
+        if (/PM/i.test(m[7]) && hh < 12) hh += 12;
+        if (/AM/i.test(m[7]) && hh === 12) hh = 0;
+      }
+      return {
+        label: m[1]+"/"+m[2]+"/"+m[3]+" "+m[4]+":"+m[5]+":"+m[6]+(m[7] ? " "+m[7].toUpperCase() : ""),
+        clock: m[4]+":"+m[5]+":"+m[6]+(m[7] ? " "+m[7].toUpperCase() : ""),
+        sec: Date.UTC(parseInt(m[3],10), parseInt(m[1],10)-1, parseInt(m[2],10), hh, parseInt(m[5],10), parseInt(m[6],10))/1000
+      };
+    }
+    m = line.match(/\[(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d+))?\]/);
+    if (m){
+      return {
+        label: m[1]+":"+m[2]+":"+m[3], clock: m[1]+":"+m[2]+":"+m[3],
+        sec: parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10)
+      };
+    }
+    return null;
+  }
+  function stripStamp(line){
+    return line.replace(/^\s*\[[^\]]*\]\s*/, "").trim();
+  }
+
+  function analyzeLog(text){
+    var lines = text.split(/\r\n|\r|\n/);
+    var totalLines = lines.length;
+
+    var rphVer = firstMatch(text, [
+      /(?:RAGE Plugin Hook|RagePluginHook)\s*v(?:ersion)?\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,3})/i,
+      /RagePluginHook\.exe[^\n]{0,40}?([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)/i
+    ]);
+    var lspdfrVer = firstMatch(text, [
+      /(?:LSPD First Response|LSPDFR)[^\n]{0,50}?(?:version|v)\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,3})/i,
+      /LSPD First Response\.dll[^\n]{0,30}?Version=([0-9.]+)/i
+    ]);
+    var gtaVer = firstMatch(text, [
+      /(?:Grand Theft Auto V|GTA ?V|GTA5\.exe)[^\n]{0,50}?(?:version|v)\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){1,3})/i,
+      /Game version\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){1,3})/i
+    ]);
+    var gtaBuild = firstMatch(text, [
+      /(?:GTA ?V|Grand Theft Auto V|game)[^\n]{0,60}?build\s*[:=#]?\s*([0-9]{3,})/i,
+      /\bbuild\s+([0-9]{4,})\b/i
+    ]);
+    var gtaDisplay = gtaVer ? (gtaBuild && gtaVer.indexOf(gtaBuild) === -1 ? gtaVer + " (build " + gtaBuild + ")" : gtaVer)
+                            : (gtaBuild ? "build " + gtaBuild : "");
+
+    var tentative = [], tentativeSeen = {}, loadAttempts = {};
+    var loadedOk = {}, failed = [], failedSeen = {};
+    var missing = [], missingSeen = {};
+    var crashedPlugins = [], crashedSeen = {};
+    var errCount = 0, excCount = 0, warnCount = 0;
+    var lastExcIdx = -1, lastErrIdx = -1, firstSeriousIdx = -1;
+    var excTypes = {}, excOrder = [];
+    var repeated = {}, repeatedOrder = [];
+    var firstStamp = null, lastStamp = null, dutyStamp = null, dutyIdx = -1;
+    var lastCallout = null, calloutCount = 0;
+    var configIssues = [], spawnFailures = 0, accessIssues = 0, oomCount = 0;
+    var unsupportedLines = [], legacyWarned = {}, duplicateLoads = [];
+    var lspdfrLoaded = false;
+
+    function addTentative(name){
+      name = cleanPluginName(name);
+      if (!name) return;
+      var k = name.toLowerCase();
+      loadAttempts[k] = (loadAttempts[k] || 0) + 1;
+      if (!tentativeSeen[k]){ tentativeSeen[k] = true; tentative.push(name); }
+      if (/lspd first response/i.test(name)) lspdfrLoaded = true;
+    }
+    function addFailed(name){
+      name = cleanPluginName(name);
+      if (!name) return;
+      var k = name.toLowerCase();
+      if (!failedSeen[k]){ failedSeen[k] = true; failed.push(name); }
+    }
+    function addCrashed(name){
+      name = cleanPluginName(name);
+      if (!name) return;
+      var k = name.toLowerCase();
+      if (!crashedSeen[k]){ crashedSeen[k] = true; crashedPlugins.push(name); }
+    }
+    function addMissing(name, lineNo, version){
+      if (!name) return;
+      name = String(name).trim().replace(/^["']|["']$/g,"");
+      if (!name || name.length > 90) return;
+      var k = name.toLowerCase().replace(/\.(dll|ini|xml|json|config)$/,"");
+      if (missingSeen[k]){
+        var existing = missing[missingSeen[k]-1];
+        if (existing){
+          if (!/\.(dll|ini|xml|json|config)$/i.test(existing.name) &&
+              /\.(dll|ini|xml|json|config)$/i.test(name)) existing.name = name;
+          if (version && !existing.version) existing.version = version;
+        }
+        return;
+      }
+      missing.push({ name:name, line:lineNo, version:version || "" });
+      missingSeen[k] = missing.length;
+    }
+
+    for (var i=0;i<lines.length;i++){
+      var line = lines[i];
+      if (!line || !line.trim()) continue;
+      var m, stamp = parseTimestamp(line);
+      if (stamp){
+        if (!firstStamp) firstStamp = stamp;
+        lastStamp = stamp;
+      }
+
+      if ((m = line.match(/Loading plugin\s+"([^"]+)"/i))) addTentative(m[1]);
+      else if ((m = line.match(/Loading plugin from\s+['"]([^'"]+)['"]/i))) addTentative(m[1]);
+      else if ((m = line.match(/Loading plugin[:\s]+([A-Za-z0-9_.\- ]+?)(?:\s+from|\s*$|\.)/i))) addTentative(m[1]);
+
+      if ((m = line.match(/Plugin\s+"([^"]+)"\s+(?:was\s+)?loaded(?:\s+successfully)?/i))){
+        var ln1 = cleanPluginName(m[1]);
+        if (ln1){ if (!tentativeSeen[ln1.toLowerCase()]) addTentative(ln1); loadedOk[ln1.toLowerCase()] = true; }
+      }
+      if ((m = line.match(/Loaded plugin[:\s]+"([^"]+)"/i))){
+        var ln2 = cleanPluginName(m[1]);
+        if (ln2){ if (!tentativeSeen[ln2.toLowerCase()]) addTentative(ln2); loadedOk[ln2.toLowerCase()] = true; }
+      }
+
+      if ((m = line.match(/Failed to load plugin\s+"([^"]+)"/i))) addFailed(m[1]);
+      else if ((m = line.match(/Could not load plugin\s+"([^"]+)"/i))) addFailed(m[1]);
+      else if ((m = line.match(/Error (?:while )?loading plugin\s+"([^"]+)"/i))) addFailed(m[1]);
+      else if ((m = line.match(/Plugin\s+"([^"]+)"\s+(?:has\s+)?failed to load/i))) addFailed(m[1]);
+      else if ((m = line.match(/Unable to load plugin\s+"([^"]+)"/i))) addFailed(m[1]);
+
+      if ((m = line.match(/Plugin\s+"([^"]+)"\s+has crashed/i))) addCrashed(m[1]);
+      if ((m = line.match(/\b([A-Za-z][A-Za-z0-9_]*)\s+threw an unhandled exception/i))) addCrashed(m[1]);
+      if ((m = line.match(/Plugin\s+"([^"]+)"\s+(?:was\s+)?terminated/i))) addCrashed(m[1]);
+
+      if ((m = line.match(/Could not load file or assembly\s+'([^',]+)(?:,\s*Version=([0-9.]+))?/i))){
+        var asm = m[1].trim();
+        addMissing(/\.dll$/i.test(asm) ? asm : asm + ".dll", i+1, m[2] || "");
+      }
+      if ((m = line.match(/(?:FileNotFoundException|DirectoryNotFoundException)[^\n]*?'([^']+)'/i))){
+        addMissing(m[1].split(/[\\/]/).pop(), i+1);
+      }
+      if ((m = line.match(/Could not find file\s+'([^']+)'/i))){
+        addMissing(m[1].split(/[\\/]/).pop(), i+1);
+      }
+      if ((m = line.match(/missing (?:dependency|file)[:\s]+([A-Za-z0-9_.\-]+\.(?:dll|ini|xml|json|config))/i))){
+        addMissing(m[1], i+1);
+      }
+      if (/FileNotFound|Could not load file or assembly|missing/i.test(line)){
+        var fm = line.match(/([A-Za-z0-9][A-Za-z0-9_.\-]*\.(?:dll|ini))\b/);
+        if (fm) addMissing(fm[1], i+1);
+      }
+
+      if (dutyIdx === -1 && /going on duty|went on duty|on duty/i.test(line) && !/off duty/i.test(line)){
+        dutyIdx = i; dutyStamp = stamp;
+      }
+      if ((m = line.match(/(?:dispatching|starting|accepting|accepted|new)\s+callout[:\s]+['"]([^'"]+)['"]/i)) ||
+          (m = line.match(/callout\s+['"]([^'"]+)['"]\s+(?:started|accepted|dispatched)/i))){
+        calloutCount++;
+        lastCallout = { name:m[1].trim(), line:i+1, clock: stamp ? stamp.clock : "" };
+      }
+
+      var isExc = /exception/i.test(line);
+      var isErr = /\berror\b|\bfatal\b|unhandled|has crashed/i.test(line);
+      var isWarn = /\bwarning\b|\bwarn\b/i.test(line);
+      if (isExc){
+        excCount++; lastExcIdx = i;
+        var em = line.match(/([A-Za-z_][A-Za-z0-9_.]*Exception)\b/);
+        if (em){
+          var t = em[1].split(".").pop();
+          if (!excTypes[t]){ excTypes[t] = 0; excOrder.push(t); }
+          excTypes[t]++;
+        }
+      }
+      if (isErr){ errCount++; lastErrIdx = i; }
+      if (isWarn) warnCount++;
+      if ((isExc || isErr) && firstSeriousIdx === -1) firstSeriousIdx = i;
+
+      if (/outofmemory|out of memory/i.test(line)) oomCount++;
+      if (/unauthorizedaccess|access (?:is )?denied|access to the path/i.test(line)) accessIssues++;
+      if (/(?:failed to|could not|unable to)\s+(?:spawn|create|load)\s+(?:a\s+|the\s+)?(?:ped|vehicle|model|object)/i.test(line) ||
+          /invalid model/i.test(line)) spawnFailures++;
+      if (/not supported|unsupported|out of date|outdated version|newer version (?:is )?required|game version.*(?:not|incompatible)|incompatible with (?:this|your)/i.test(line) &&
+          unsupportedLines.length < 5){
+        unsupportedLines.push({ line:i+1, text:redact(stripStamp(line)).slice(0,200) });
+      }
+      if (isWarn && /old plugin|outdated|may not be compatible|not compatible/i.test(line)){
+        tentative.forEach(function(name){
+          if (line.toLowerCase().indexOf(name.toLowerCase()) !== -1) legacyWarned[name] = true;
+        });
+        LEGACY_PLUGINS.forEach(function(name){
+          if (line.toLowerCase().indexOf(name.toLowerCase()) !== -1) legacyWarned[name] = true;
+        });
+      }
+      if ((/\.ini\b|\.xml\b|config/i.test(line)) &&
+          (/error|invalid|could not parse|failed to parse|warning/i.test(line)) &&
+          configIssues.length < 8){
+        var iniM = line.match(/([A-Za-z0-9_.\-]+\.(?:ini|xml|json|config))\b/i);
+        configIssues.push({ line:i+1, file: iniM ? iniM[1] : "", text:redact(stripStamp(line)).slice(0,200) });
+      }
+
+      /* repeated-line (spam) detection, timestamps/numbers normalised away */
+      var norm = stripStamp(line)
+        .replace(/[A-Za-z]:\\[^\s'"]+/g, "<path>")
+        .replace(/\b\d[\d.,]*\b/g, "#")
+        .replace(/\s+/g, " ").trim().toLowerCase();
+      if (norm.length >= 25 && !/^loading plugin/.test(norm) && !/^plugin .*loaded/.test(norm)){
+        if (!repeated[norm]){ repeated[norm] = { count:0, sample:redact(stripStamp(line)).slice(0,180), firstLine:i+1 }; repeatedOrder.push(norm); }
+        repeated[norm].count++;
+      }
+    }
+
+    tentative.forEach(function(name){
+      if ((loadAttempts[name.toLowerCase()] || 0) > 1 && !failedSeen[name.toLowerCase()]){
+        duplicateLoads.push(name);
+      }
+    });
+
+    var loaded = tentative.filter(function(name){
+      var k = name.toLowerCase();
+      return !failedSeen[k] || loadedOk[k];
+    });
+    var legacyLoaded = loaded.filter(isLegacy);
+    var topRepeated = null;
+    repeatedOrder.forEach(function(k){
+      if (!topRepeated || repeated[k].count > topRepeated.count) topRepeated = repeated[k];
+    });
+    if (topRepeated && topRepeated.count < 8) topRepeated = null;
+
+    /* last serious error block */
+    var crashIdx = lastExcIdx >= 0 ? lastExcIdx : lastErrIdx;
+    var crash = null;
+    if (crashIdx >= 0){
+      var start = crashIdx;
+      while (start > 0 && crashIdx - start < 3 &&
+             /error|exception|failed|unhandled|crashed/i.test(lines[start-1]) &&
+             !/^\s*at\s/i.test(lines[start-1]) && !/\]\s+at\s/.test(lines[start-1])) start--;
+      var end = crashIdx;
+      while (end + 1 < lines.length && end - crashIdx < 16){
+        var nxt = lines[end+1];
+        if (/^\s*(at\s|---)/.test(nxt) || /\]\s+at\s/.test(nxt) || /exception|error|crashed|terminated/i.test(nxt)) end++;
+        else break;
+      }
+      var exact = lines.slice(start, end+1).filter(function(l){ return l.trim() !== ""; }).slice(0, 25);
+      var excType = "";
+      for (var j=start;j<=end;j++){
+        var em2 = lines[j].match(/([A-Za-z_][A-Za-z0-9_.]*Exception)\b/);
+        if (em2){ excType = em2[1].split(".").pop(); break; }
+      }
+      var blockText = lines.slice(start, end+1).join("\n");
+      var hay = lines.slice(Math.max(0, start-40), end+1).join("\n");
+      var owner = "", bestPos = -1;
+      var candidates = crashedPlugins.concat(loaded).concat(failed).concat(APEX_PLUGINS);
+      var seenCand = {};
+      candidates.forEach(function(name){
+        var k = name.toLowerCase();
+        if (seenCand[k]) return; seenCand[k] = true;
+        var re = new RegExp("\\b" + name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\b", "gi");
+        var mm, last = -1;
+        while ((mm = re.exec(hay)) !== null) last = mm.index;
+        if (last > bestPos && last >= hay.length - blockText.length - 600){
+          bestPos = last; owner = name;
+        }
+      });
+      if (!owner){
+        var atM = blockText.match(/(?:^|\n)\s*(?:\[[^\]]*\]\s*)?at\s+([A-Za-z_][A-Za-z0-9_]*)\./);
+        if (atM && !/^(Rage|System|LSPD|Microsoft)$/i.test(atM[1])) owner = atM[1];
+      }
+      var crashStamp = parseTimestamp(lines[crashIdx]);
+      crash = {
+        idx: crashIdx, lineNo: crashIdx + 1, exact: exact, excType: excType,
+        owner: owner, linesAfter: totalLines - 1 - end,
+        firstLine: redact((lines[start] || "").trim()),
+        clock: crashStamp ? crashStamp.clock : "",
+        beforeDuty: dutyIdx === -1 || crashIdx < dutyIdx
+      };
+    }
+    var crashNearEnd = !!(crash && (crash.linesAfter <= 60 || crash.linesAfter <= totalLines * 0.1));
+    var sessionSec = (firstStamp && lastStamp) ? lastStamp.sec - firstStamp.sec : null;
+    if (sessionSec != null && (sessionSec < 0 || sessionSec > 7*24*3600)) sessionSec = null;
+
+    /* last meaningful activity before the crash / end of log */
+    var activity = [];
+    var actEnd = crash ? crash.idx : lines.length;
+    for (var a = actEnd - 1; a >= 0 && activity.length < 3; a--){
+      var raw = lines[a];
+      if (!raw || !raw.trim()) continue;
+      var body = stripStamp(raw);
+      if (/error|exception|warning|failed|unhandled|crashed/i.test(body)) continue;
+      if (/^\s*at\s/.test(body)) continue;
+      if (/loading plugin|was loaded|initialised|initialized/i.test(body)) continue;
+      if (body.length < 12) continue;
+      var st = parseTimestamp(raw);
+      activity.unshift({ clock: st ? st.clock : "", text: redact(body).slice(0,180), line: a+1 });
+    }
+
+    var breakdown = excOrder.map(function(t){
+      return { type:t, count:excTypes[t], meaning:excMeaning(t) };
+    }).sort(function(x,y){ return y.count - x.count; });
+    var hasVersionMismatch = breakdown.some(function(b){ return VERSION_MISMATCH.indexOf(b.type) !== -1; });
+    var hasConfigExc = breakdown.some(function(b){ return CONFIG_EXC.indexOf(b.type) !== -1; });
+
+    return {
+      totalLines: totalLines,
+      rphVer: rphVer, lspdfrVer: lspdfrVer, gtaDisplay: gtaDisplay,
+      loaded: loaded, failed: failed, missing: missing,
+      crashedPlugins: crashedPlugins, legacyLoaded: legacyLoaded,
+      errCount: errCount, excCount: excCount, warnCount: warnCount,
+      breakdown: breakdown, hasVersionMismatch: hasVersionMismatch, hasConfigExc: hasConfigExc,
+      crash: crash, crashNearEnd: crashNearEnd,
+      firstStamp: firstStamp, lastStamp: lastStamp, sessionSec: sessionSec,
+      dutyIdx: dutyIdx, dutyStamp: dutyStamp, lspdfrLoaded: lspdfrLoaded,
+      lastCallout: lastCallout, calloutCount: calloutCount, activity: activity,
+      configIssues: configIssues, spawnFailures: spawnFailures,
+      accessIssues: accessIssues, oomCount: oomCount,
+      unsupportedLines: unsupportedLines, legacyWarned: Object.keys(legacyWarned),
+      duplicateLoads: duplicateLoads, topRepeated: topRepeated,
+      firstSeriousIdx: firstSeriousIdx
+    };
+  }
+
+  /* ---------- verdict, findings, fix plan ---------- */
+  function buildReport(r){
+    var crash = r.crash;
+    var verdictKind, headline, detail, confidence, health;
+
+    if (crash && r.crashNearEnd && (r.excCount > 0 || /crashed|unhandled|fatal/i.test(crash.firstLine))){
+      verdictKind = "crash";
+      headline = "Most likely crashed: " + (crash.owner
+        ? crash.owner + " threw " +
+          (crash.excType ? (/^[AEIOU]/.test(crash.excType) ? "an " : "a ") + crash.excType : "an exception")
+        : "an unhandled " + (crash.excType || "exception") + " ended the session");
+      detail = "The last serious error is at line " + crash.lineNo + " of " + r.totalLines.toLocaleString() +
+        (crash.clock ? " (" + crash.clock + ")" : "") +
+        ", right where the log stops — that's the classic signature of the crash that ended this session." +
+        (crash.owner ? " The error lines point at " + crash.owner + "." : " The log doesn't name the plugin clearly, so check the exact lines below.") +
+        (crash.beforeDuty ? " It happened before going on duty, which points at loading/startup rather than gameplay." : "") +
+        (r.lastCallout && !crash.beforeDuty ? " Last callout in the log: '" + r.lastCallout.name + "'." : "") +
+        (r.failed.length ? " Note: " + r.failed.join(", ") + " also failed to load earlier — fix that too." : "");
+      confidence = crash.owner ? "High" : "Medium";
+      health = "Crashed";
+    } else if (r.failed.length && r.missing.length){
+      verdictKind = "fail";
+      headline = "Plugin failed to load: missing " + r.missing[0].name;
+      detail = r.failed.join(", ") + " couldn't start because " + r.missing[0].name +
+        " is missing (line " + r.missing[0].line + "). " +
+        (crash ? "There's also an error later in the log — see the last serious error below." : "No crash at the end of this log, so this missing file is the main problem to fix.");
+      confidence = "High"; health = "Needs attention";
+    } else if (r.failed.length){
+      verdictKind = "fail";
+      headline = "Plugin failed to load: " + r.failed[0];
+      detail = r.failed.join(", ") + " didn't load. " +
+        (r.missing.length ? "The log mentions missing file " + r.missing[0].name + "." :
+          "The log doesn't name a missing file, so it may be an outdated plugin version for your LSPDFR/RagePluginHook.") +
+        (crash ? " There's also an error later in the log — see below." : "");
+      confidence = "Medium"; health = "Needs attention";
+    } else if (crash){
+      verdictKind = "fail";
+      headline = "Errors found, but no clear crash at the end";
+      detail = "The last serious error (" + (crash.excType || "error") +
+        (crash.owner ? ", pointing at " + crash.owner : "") + ") is at line " + crash.lineNo +
+        " of " + r.totalLines.toLocaleString() + ", and the log keeps going for " + crash.linesAfter.toLocaleString() +
+        " more lines — so the game most likely survived it. If it did crash, this may be the wrong log: grab the one from the crash session.";
+      confidence = "Medium"; health = "Needs attention";
+    } else if (r.warnCount > 0 || r.configIssues.length){
+      verdictKind = "ok";
+      headline = "No crash found in this log";
+      detail = "Only " + plural(r.warnCount, "warning") +
+        " and no errors or exceptions. This looks like a clean session — if the game crashed, send the log from that crash session instead (each launch overwrites it)." +
+        (r.configIssues.length ? " There is a config complaint worth fixing below, but it didn't crash anything here." : "");
+      confidence = "High"; health = "Minor issues";
+    } else {
+      verdictKind = "ok";
+      headline = "No crash found in this log";
+      detail = "No errors, exceptions, or failed plugins anywhere in these " + r.totalLines.toLocaleString() +
+        " lines. This looks like a clean session — if the game crashed, this is probably the log from a later launch. Grab it right after a crash, before starting the game again.";
+      confidence = "High"; health = "Looks clean";
+    }
+
+    /* findings, worst first */
+    var findings = [];
+    function add(sev, title, detailText){ findings.push({ sev:sev, title:title, detail:detailText }); }
+
+    if (crash && r.crashNearEnd){
+      add("critical",
+        "Crash at the end of the log" + (crash.owner ? " — " + crash.owner : ""),
+        (crash.excType || "Serious error") + " at line " + crash.lineNo +
+        (crash.clock ? " (" + crash.clock + ")" : "") +
+        (r.sessionSec != null ? ", " + fmtDuration(r.sessionSec) + " into the session" : "") +
+        ". " + (crash.excType ? excMeaning(crash.excType) : ""));
+    } else if (crash){
+      add("high", "Serious error mid-session" + (crash.owner ? " — " + crash.owner : ""),
+        (crash.excType || "Error") + " at line " + crash.lineNo + ", but the log runs " +
+        crash.linesAfter.toLocaleString() + " lines past it, so the session likely survived this one.");
+    }
+    r.crashedPlugins.forEach(function(name){
+      if (crash && crash.owner === name && r.crashNearEnd) return;
+      add("high", name + " crashed / was terminated",
+        "RagePluginHook shut this plugin down during the session. Even if the game kept running, that plugin stopped working from that point.");
+    });
+    r.failed.forEach(function(name){
+      add("high", name + " failed to load",
+        r.missing.length ? "It never started — see the missing file below. Anything depending on it will misbehave or stay silent."
+                         : "It never started. No missing file is named, so an outdated version for your LSPDFR is the likely reason.");
+    });
+    r.missing.slice(0,4).forEach(function(miss){
+      add("high", "Missing file: " + miss.name,
+        "First mentioned at line " + miss.line +
+        (miss.version ? ". The log asks for version " + miss.version + " — match that version, not just any copy." : ".") +
+        " It's a dependency another plugin needs.");
+    });
+    if (r.unsupportedLines.length){
+      add("high", "Version support warning in the log",
+        "\"" + r.unsupportedLines[0].text + "\" (line " + r.unsupportedLines[0].line + "). " +
+        "When the game updates, RagePluginHook and LSPDFR usually need matching updates before plugins behave.");
+    }
+    if (r.hasVersionMismatch){
+      var vmTypes = r.breakdown.filter(function(b){ return VERSION_MISMATCH.indexOf(b.type) !== -1; })
+        .map(function(b){ return b.type; }).join(", ");
+      add("high", "Version mismatch between a plugin and its dependency",
+        vmTypes + " in the log. This is the signature of mixed generations: a new plugin with an old dependency, or the reverse. Update the plugin and everything it ships with, together, and delete duplicate old .dll copies.");
+    }
+    if (r.oomCount > 0){
+      add("high", "Ran out of memory",
+        plural(r.oomCount, "out-of-memory error") + " in the log. Heavy vehicle packs, graphics mods, and maxed settings are the usual cause.");
+    }
+    if (r.configIssues.length || r.hasConfigExc){
+      var cfgFile = "";
+      r.configIssues.forEach(function(c){ if (!cfgFile && c.file) cfgFile = c.file; });
+      add("medium", "Config (.ini) problem" + (cfgFile ? " in " + cfgFile : ""),
+        (r.configIssues.length ? "\"" + r.configIssues[0].text + "\" (line " + r.configIssues[0].line + "). " : "") +
+        "A bad value usually falls back to a default, but some plugins crash on it. Compare against a fresh default copy of that config.");
+    }
+    if (r.accessIssues > 0){
+      add("medium", "Windows blocked a file",
+        plural(r.accessIssues, "access-denied error") + ". Antivirus, a read-only file, or a .dll still \"blocked\" after downloading are the usual causes.");
+    }
+    if (r.spawnFailures > 0){
+      add("medium", "Spawning failures",
+        plural(r.spawnFailures, "failed spawn/model load") + ". Usually a vehicle or ped model name in a config that doesn't exist in your game — check addon vehicles are installed and listed in dlclist.xml.");
+    }
+    if (r.topRepeated){
+      add(r.topRepeated.count >= 25 ? "high" : "medium",
+        "Same line repeated " + r.topRepeated.count + " times",
+        "\"" + r.topRepeated.sample + "\" — first at line " + r.topRepeated.firstLine +
+        ". Spam like this means a plugin is stuck retrying something; it can drag performance down and bury the real error.");
+    }
+    var legacyAll = r.legacyLoaded.slice();
+    r.legacyWarned.forEach(function(n){ if (legacyAll.indexOf(n) === -1) legacyAll.push(n); });
+    if (legacyAll.length){
+      add("medium", "Older-generation plugin" + (legacyAll.length === 1 ? "" : "s") + ": " + legacyAll.join(", "),
+        "Built for much older LSPDFR versions. They can still work, but they're a common source of random crashes — check for a current version or a modern replacement, and test without them if crashes continue.");
+    }
+    if (r.duplicateLoads.length){
+      add("medium", "Loaded more than once: " + r.duplicateLoads.join(", "),
+        "Duplicate copies of the same plugin (often an old .dll left in another folder) can conflict with each other. Keep one copy, in plugins/LSPDFR.");
+    }
+    if (!r.lspdfrLoaded && r.loaded.length){
+      add("medium", "LSPDFR itself not seen loading",
+        "No \"LSPD First Response\" load line in this log. If you pasted a partial log that explains it; if this is the whole file, LSPDFR may not be installed or enabled in RagePluginHook settings.");
+    }
+    if (r.dutyIdx === -1 && r.loaded.length && verdictKind !== "ok"){
+      add("low", "Never went on duty in this log",
+        "The session ended (or the log was cut) before going on duty, so look at loading/startup problems first, not callouts.");
+    }
+    if (r.loaded.length >= 30){
+      add("low", r.loaded.length + " plugins loaded",
+        "That's a heavy loadout. More plugins means more chances for two of them to fight — if crashes are random, trimming rarely-used ones helps stability more than any single fix.");
+    } else if (r.loaded.length >= 20){
+      add("low", r.loaded.length + " plugins loaded",
+        "A fairly heavy loadout. Fine if it's stable, but worth remembering when a crash has no clear owner.");
+    }
+    if (r.warnCount >= 50){
+      add("low", plural(r.warnCount, "warning") + " in the log",
+        "Most warnings are harmless, but this many usually means a few plugins are unhappy. The repeated-line check above shows if one plugin is doing most of the complaining.");
+    }
+    if (!r.rphVer && !r.lspdfrVer && !r.gtaDisplay){
+      add("low", "No version lines found",
+        "This looks like a partial log. The full file (from the top) shows RagePluginHook, LSPDFR, and GTA V versions, which makes version problems much easier to spot.");
+    }
+    if (!findings.length){
+      add("info", "Nothing wrong found",
+        "No errors, exceptions, failed plugins, missing files, or config complaints in this log.");
+    }
+    var sevRank = { critical:0, high:1, medium:2, low:3, info:4 };
+    findings.sort(function(a,b){ return sevRank[a.sev] - sevRank[b.sev]; });
+
+    /* fix plan, in order */
+    var fixes = [];
+    function fix(title, detailText){ fixes.push({ title:title, detail:detailText }); }
+
+    r.missing.slice(0,3).forEach(function(miss){
+      fix("Install / reinstall " + miss.name + (miss.version ? " (version " + miss.version + ")" : ""),
+        "Get it from the original download of the plugin that needs it — it's usually in that plugin's zip — and put it where its readme says (normally the GTA V main folder or plugins/LSPDFR). Don't grab random .dll files from fix-it sites; wrong versions cause the next crash.");
+    });
+    if (r.unsupportedLines.length){
+      fix("Update RagePluginHook and LSPDFR to match your GTA V",
+        "After a game update, the hook and LSPDFR need their matching updates before anything else is worth debugging. Update those first, then retest before touching plugins.");
+    }
+    if (crash && r.crashNearEnd && crash.owner){
+      fix("Update " + crash.owner + ", or pull it out and retest",
+        "Check for a newer " + crash.owner + " that matches your LSPDFR version. No update? Move its .dll out of plugins/LSPDFR, launch, and do the same thing that crashed. If the crash stops, " + crash.owner + " (or a conflict with it) is the culprit — report it with this log.");
+    } else if (crash && r.crashNearEnd){
+      fix("Find the culprit by elimination (the log doesn't name it)",
+        "Move half your plugins out of plugins/LSPDFR and retest. Still crashes? The culprit is in the half still installed — halve again. Stops crashing? It's in the half you removed. Two or three rounds usually corners it.");
+    }
+    if (r.hasVersionMismatch){
+      fix("Reinstall the mismatched plugin + dependencies as one set",
+        "Delete the plugin's old .dll files first (including duplicates in the GTA V main folder), then install the fresh download exactly as its readme says. Mixing old and new files is what causes this error.");
+    }
+    r.failed.forEach(function(name){
+      if (crash && crash.owner === name) return;
+      fix("Sort out " + name + " (failed to load)",
+        r.missing.length ? "Fix the missing file above first, then make sure " + name + " is the latest version for your LSPDFR. If it's old and unmaintained, removing it is better than fighting it."
+                         : "Make sure it's the latest version for your LSPDFR, with all its dependencies installed. If it's old and unmaintained, removing it is better than fighting it.");
+    });
+    if (r.configIssues.length || r.hasConfigExc){
+      var cfgFile2 = "";
+      r.configIssues.forEach(function(c){ if (!cfgFile2 && c.file) cfgFile2 = c.file; });
+      fix("Fix the config" + (cfgFile2 ? " (" + cfgFile2 + ")" : ""),
+        "Back the file up, then compare it against a fresh default copy from the plugin download. Look for typos, blank values, numbers where text belongs, and model/key names that don't exist. Fastest test: swap in the default config and see if the problem goes.");
+    }
+    if (r.accessIssues > 0){
+      fix("Unblock the files and calm the antivirus",
+        "Right-click the plugin .dll files → Properties → tick Unblock if it's there. Add your GTA V folder to your antivirus exclusions, and make sure no plugin files are set read-only.");
+    }
+    if (r.oomCount > 0){
+      fix("Ease the memory load",
+        "Lower texture and population settings a notch, and test without your heaviest vehicle/graphics packs. If it only crashes with the packs in, that's your answer — trim them rather than stacking more fixes on top.");
+    }
+    if (r.spawnFailures > 0){
+      fix("Check the model names that failed to spawn",
+        "Compare vehicle/ped names in your configs against what's actually installed. Addon vehicles must be in dlclist.xml, and one typo'd model name will fail every time it's called.");
+    }
+    if (r.topRepeated){
+      fix("Deal with the repeating line (" + r.topRepeated.count + "×)",
+        "Find which plugin writes that line, update it, and if it keeps spamming, test without it. A plugin stuck in a retry loop can cause stutter and hide the real crash.");
+    }
+    if (legacyAll.length && verdictKind !== "ok"){
+      fix("Test without the older plugins: " + legacyAll.join(", "),
+        "Move them out, retest the same situation. If things stabilise, replace them with current alternatives instead of putting them back.");
+    }
+    if (verdictKind === "ok"){
+      fix("Reproduce the crash, then check the fresh log",
+        "Launch, go on duty, do what crashed it, quit, and grab RagePluginHook.log before launching again. That log is the one that will name the culprit.");
+    } else {
+      fix("Still crashing? Do a clean-baseline test",
+        "Rename your mods folder to mods_off, move .asi files out of the GTA V folder, and launch with only LSPDFR. Stable? Add things back a few at a time. Still crashing on a clean baseline? Verify your game files in Steam/Epic/Rockstar Launcher, then update RagePluginHook + LSPDFR.");
+      fix("Post the report in APEX HQ",
+        "Copy the Discord report below and post it in #help or #test-reports with what you were doing when it crashed — the callout, the area, anything you just installed. That detail plus the report is what gets it solved.");
+    }
+    fixes = fixes.slice(0,7);
+
+    return {
+      verdictKind: verdictKind, headline: headline, detail: detail,
+      confidence: confidence, health: health,
+      findings: findings, fixes: fixes
+    };
+  }
+
+  /* ---------- rendering ---------- */
+  function render(r, rep, sourceLabel){
+    var crash = r.crash;
+    var box = $("verdictBox");
+    box.className = "verdict " + rep.verdictKind;
+    $("verdictHeadline").textContent = rep.headline;
+    $("verdictDetail").textContent = rep.detail;
+
+    var healthClass = rep.health === "Crashed" ? "bad" :
+                      rep.health === "Needs attention" ? "warnp" :
+                      rep.health === "Minor issues" ? "infop" : "good";
+    var pills = [
+      "<span class='pill " + healthClass + "'><span class='dot'></span>Log health: <strong>" + esc(rep.health) + "</strong></span>",
+      "<span class='pill infop'><span class='dot'></span>Verdict confidence: <strong>" + esc(rep.confidence) + "</strong></span>"
+    ];
+    if (r.sessionSec != null) pills.push("<span class='pill'><span class='dot'></span>Session length: <strong>" + esc(fmtDuration(r.sessionSec)) + "</strong></span>");
+    pills.push("<span class='pill'><span class='dot'></span>Plugins loaded: <strong>" + r.loaded.length + "</strong></span>");
+    if (r.lastCallout) pills.push("<span class='pill'><span class='dot'></span>Last callout: <strong>" + esc(r.lastCallout.name) + "</strong></span>");
+    $("verdictPills").innerHTML = pills.join("");
+
+    var apexInvolved = (crash && crash.owner && isApex(crash.owner)) || r.failed.some(isApex) || r.crashedPlugins.some(isApex);
+    var flag = $("apexFlag");
+    if (apexInvolved){
+      var who = (crash && crash.owner && isApex(crash.owner)) ? crash.owner :
+                (r.crashedPlugins.filter(isApex)[0] || r.failed.filter(isApex)[0]);
+      flag.textContent = "Apex plugin involved: this one points at " + who + ". Post the report in APEX HQ #test-reports so it gets looked at.";
+      flag.className = "apex-flag show";
+    } else {
+      flag.className = "apex-flag"; flag.textContent = "";
+    }
+
+    $("statErrors").textContent = r.errCount;
+    $("statExceptions").textContent = r.excCount;
+    $("statWarnings").textContent = r.warnCount;
+    $("statFailed").textContent = r.failed.length;
+
+    $("fixList").innerHTML = rep.fixes.map(function(f){
+      return "<li><span class='n' aria-hidden='true'></span><span class='body'>" +
+        "<span class='t'>" + esc(f.title) + "</span>" +
+        "<span class='d'>" + esc(f.detail) + "</span></span></li>";
+    }).join("");
+
+    $("findingsList").innerHTML = rep.findings.map(function(f){
+      return "<li class='" + f.sev + "'><span class='sev' aria-hidden='true'></span><span>" +
+        "<span class='t'>" + esc(f.title) + "</span>" +
+        "<span class='d'>" + esc(f.detail) + "</span></span></li>";
+    }).join("");
+
+    var tl = [];
+    function tlRow(k, v){ tl.push("<div><dt>" + esc(k) + "</dt><dd class='plain-dd'>" + esc(v) + "</dd></div>"); }
+    tlRow("Log starts", r.firstStamp ? r.firstStamp.label : "no timestamps found");
+    tlRow("Log ends", r.lastStamp ? r.lastStamp.label : "—");
+    if (r.sessionSec != null) tlRow("Session length", fmtDuration(r.sessionSec));
+    tlRow("Went on duty", r.dutyIdx >= 0 ? (r.dutyStamp ? "yes, " + r.dutyStamp.clock : "yes") : "not in this log");
+    tlRow("Callouts seen", r.calloutCount ? String(r.calloutCount) : "none spotted");
+    if (r.lastCallout) tlRow("Last callout", r.lastCallout.name + (r.lastCallout.clock ? " (" + r.lastCallout.clock + ")" : ""));
+    if (crash) tlRow("Last serious error", "line " + crash.lineNo + (crash.clock ? ", " + crash.clock : ""));
+    tlRow("Lines checked", r.totalLines.toLocaleString());
+    $("timelineRows").innerHTML = tl.join("");
+    $("activityList").innerHTML = r.activity.length ?
+      "<li style='background:transparent;border:0;padding:4px 2px 0;color:var(--muted);font-weight:800;'>Last activity before " +
+        (crash && r.crashNearEnd ? "the crash" : "the log ends") + ":</li>" +
+      r.activity.map(function(a){
+        return "<li>" + (a.clock ? "<span class='when'>" + esc(a.clock) + " · line " + a.line + "</span>" : "") + esc(a.text) + "</li>";
+      }).join("") : "";
+
+    $("vRph").textContent = r.rphVer || "not in log";
+    $("vLspdfr").textContent = r.lspdfrVer || "not in log";
+    $("vGta").textContent = r.gtaDisplay || "not in log";
+    $("sourceLine").textContent = sourceLabel + " · " + r.totalLines.toLocaleString() + " lines checked on this device.";
+
+    $("breakdownList").innerHTML = r.breakdown.slice(0,8).map(function(b){
+      return "<li><div class='top'><span class='name'>" + esc(b.type) + "</span>" +
+        "<span class='count'>×" + b.count + "</span></div>" +
+        "<div class='d'>" + esc(b.meaning) + "</div></li>";
+    }).join("");
+    $("breakdownList").style.display = r.breakdown.length ? "grid" : "none";
+    $("breakdownEmpty").style.display = r.breakdown.length ? "none" : "block";
+
+    $("loadedTitle").textContent = "Plugins loaded (" + r.loaded.length + ")";
+    $("loadedList").innerHTML = r.loaded.slice(0,100).map(function(name){
+      var apex = isApex(name), legacy = !apex && isLegacy(name);
+      return "<li class='" + (apex ? "apex" : legacy ? "legacy" : "") + "'>" + esc(name) +
+        (apex ? " <span class='tag'>APEX</span>" : legacy ? " <span class='tag amber'>OLDER</span>" : "") + "</li>";
+    }).join("") + (r.loaded.length > 100 ? "<li>…and " + (r.loaded.length-100) + " more</li>" : "");
+    $("loadedEmpty").style.display = r.loaded.length ? "none" : "block";
+    $("loadedList").style.display = r.loaded.length ? "flex" : "none";
+
+    $("failedList").innerHTML = r.failed.map(function(name){
+      var apex = isApex(name);
+      return "<li class='bad'>" + esc(name) + (apex ? " <span class='tag red'>APEX</span>" : "") + "</li>";
+    }).join("");
+    $("failedList").style.display = r.failed.length ? "flex" : "none";
+    $("failedEmpty").style.display = r.failed.length ? "none" : "block";
+
+    $("missingList").innerHTML = r.missing.slice(0,20).map(function(miss){
+      return "<li><span class='mono'><strong>" + esc(miss.name) + "</strong></span>" +
+        (miss.version ? " <span class='sub'>Version asked for: " + esc(miss.version) + "</span>" : "") +
+        "<span class='sub'>First mentioned at line " + miss.line + " of the log.</span></li>";
+    }).join("") + (r.missing.length > 20 ? "<li>…and " + (r.missing.length-20) + " more missing files.</li>" : "");
+    $("missingList").style.display = r.missing.length ? "block" : "none";
+    $("missingEmpty").style.display = r.missing.length ? "none" : "block";
+
+    if (crash){
+      $("crashPanel").style.display = "block";
+      $("crashTitle").textContent = r.crashNearEnd ? "Most likely crash — last serious error" : "Last serious error in the log";
+      $("crashSummary").innerHTML =
+        (crash.excType ? "<strong>" + esc(crash.excType) + "</strong>" : "<strong>Error</strong>") +
+        (crash.owner ? " pointing at <strong>" + esc(crash.owner) + "</strong>" : "") +
+        " at line " + crash.lineNo + " of " + r.totalLines.toLocaleString() +
+        (crash.clock ? " (" + esc(crash.clock) + ")" : "") +
+        (crash.linesAfter <= 5 ? " — the log ends right after it." :
+          " — " + crash.linesAfter.toLocaleString() + " lines follow it.") +
+        (crash.excType ? "<br>" + esc(excMeaning(crash.excType)) : "");
+      $("exactLines").textContent = crash.exact.map(redact).join("\n");
+      $("exactBox").removeAttribute("open");
+    } else {
+      $("crashPanel").style.display = "none";
+    }
+
+    /* reports */
+    var topError = crash ? crash.firstLine.slice(0, 280) : "none";
+    var discordLines = [
+      "**Apex Log Checker report**",
+      "Verdict: " + rep.headline + " (confidence: " + rep.confidence + ")",
+      "Log health: " + rep.health +
+        (r.sessionSec != null ? " · Session: " + fmtDuration(r.sessionSec) : "") +
+        (r.lastCallout ? " · Last callout: " + r.lastCallout.name : ""),
+      "RagePluginHook: " + (r.rphVer || "not in log") +
+        " · LSPDFR: " + (r.lspdfrVer || "not in log") +
+        " · GTA V: " + (r.gtaDisplay || "not in log"),
+      "Plugins loaded (" + r.loaded.length + "): " +
+        (r.loaded.length ? r.loaded.slice(0,20).join(", ") + (r.loaded.length > 20 ? ", …" : "") : "none found"),
+      "Failed to load: " + (r.failed.length ? r.failed.join(", ") : "none") +
+        " · Crashed: " + (r.crashedPlugins.length ? r.crashedPlugins.join(", ") : "none"),
+      "Missing files: " + (r.missing.length ? r.missing.slice(0,8).map(function(m){return m.name;}).join(", ") : "none"),
+      "Errors: " + r.errCount + " · Exceptions: " + r.excCount + " · Warnings: " + r.warnCount,
+      "Top findings: " + rep.findings.slice(0,3).map(function(f){ return f.title; }).join(" | "),
+      "Suggested first steps: " + rep.fixes.slice(0,3).map(function(f,i){ return (i+1) + ") " + f.title; }).join("  "),
+      "Last serious error: " + topError
+    ];
+    lastReport = discordLines.join("\n");
+    if (lastReport.length > 1950) lastReport = lastReport.slice(0, 1947) + "…";
+
+    var full = [];
+    full.push("APEX LOG CHECKER — FULL REPORT");
+    full.push("Source: " + sourceLabel + " · " + r.totalLines + " lines");
+    full.push("");
+    full.push("VERDICT: " + rep.headline);
+    full.push(rep.detail);
+    full.push("Log health: " + rep.health + " · Confidence: " + rep.confidence +
+      (r.sessionSec != null ? " · Session length: " + fmtDuration(r.sessionSec) : ""));
+    full.push("");
+    full.push("FIX PLAN (in order):");
+    rep.fixes.forEach(function(f,i){ full.push((i+1) + ". " + f.title + "\n   " + f.detail); });
+    full.push("");
+    full.push("EVERYTHING FOUND:");
+    rep.findings.forEach(function(f){ full.push("- [" + f.sev.toUpperCase() + "] " + f.title + "\n  " + f.detail); });
+    full.push("");
+    full.push("VERSIONS: RagePluginHook " + (r.rphVer || "not in log") +
+      " · LSPDFR " + (r.lspdfrVer || "not in log") + " · GTA V " + (r.gtaDisplay || "not in log"));
+    full.push("PLUGINS LOADED (" + r.loaded.length + "): " + (r.loaded.join(", ") || "none found"));
+    full.push("FAILED TO LOAD: " + (r.failed.join(", ") || "none"));
+    full.push("CRASHED / TERMINATED: " + (r.crashedPlugins.join(", ") || "none"));
+    full.push("MISSING FILES: " + (r.missing.map(function(m){ return m.name + (m.version ? " v" + m.version : "") + " (line " + m.line + ")"; }).join(", ") || "none"));
+    full.push("COUNTS: " + r.errCount + " error lines · " + r.excCount + " exceptions · " + r.warnCount + " warnings");
+    if (r.breakdown.length){
+      full.push("");
+      full.push("ERROR BREAKDOWN:");
+      r.breakdown.forEach(function(b){ full.push("- " + b.type + " ×" + b.count + ": " + b.meaning); });
+    }
+    if (r.activity.length){
+      full.push("");
+      full.push("LAST ACTIVITY:");
+      r.activity.forEach(function(a){ full.push("- " + (a.clock ? a.clock + " " : "") + a.text); });
+    }
+    if (crash){
+      full.push("");
+      full.push("LAST SERIOUS ERROR (exact lines, usernames blanked):");
+      crash.exact.forEach(function(l){ full.push(redact(l)); });
+    }
+    lastFullReport = full.join("\n");
+
+    $("copiedNote").textContent = "";
+    resultsEl.className = "show";
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    resultsEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  function analyze(text, sourceLabel){
+    hideMsg();
+    var trimmed = (text || "").trim();
+    if (!trimmed){
+      showMsg("warn","<strong>Nothing to check yet.</strong> Paste your log text, upload the file, or tap <strong>Try sample log</strong> to see how it works.");
+      resultsEl.className = "";
+      return;
+    }
+    var weird = (trimmed.match(/�/g) || []).length;
+    if (weird > 40 || trimmed.indexOf("\u0000") !== -1){
+      showMsg("warn","<strong>That doesn't look like a text log.</strong> It may be a zip, a screenshot, or a game file. Unzip it first if needed, then pick <span class='mono'>RagePluginHook.log</span> from your main GTA V folder.");
+      resultsEl.className = "";
+      return;
+    }
+    var looksLikeLog = /ragepluginhook|rage plugin hook|lspdfr|lspd first response|plugin|exception|callout/i.test(trimmed);
+    if (!looksLikeLog){
+      showMsg("warn","<strong>Hmm — this doesn't look like a RagePluginHook log.</strong> No plugin, LSPDFR, or error lines in it. Make sure you grabbed <span class='mono'>RagePluginHook.log</span> from your main GTA V folder (not a crash dump or a settings file), then try again. The sample log shows what a real one looks like.");
+      resultsEl.className = "";
+      return;
+    }
+    var r = analyzeLog(text);
+    render(r, buildReport(r), sourceLabel);
+  }
+  function analyzeAsync(text, label){
+    showMsg("info","<strong>Checking your log…</strong> This happens on your device — big logs can take a few seconds.");
+    setTimeout(function(){ analyze(text, label); }, 30);
+  }
+  function handleFile(file){
+    if (!file) return;
+    if (file.size === 0){
+      showMsg("warn","<strong>That file is empty.</strong> If GTA V crashed before RagePluginHook could write anything, launch once more, reproduce the crash, then grab the fresh log.");
+      resultsEl.className = "";
+      return;
+    }
+    if (file.size > MAX_BYTES){
+      showMsg("warn","<strong>That file is huge (" + (file.size/1024/1024).toFixed(1) + " MB)</strong> — bigger than a normal RagePluginHook log. If it really is your log, paste just the last few thousand lines instead; the crash is almost always near the end.");
+      resultsEl.className = "";
+      return;
+    }
+    showMsg("info","<strong>Reading " + esc(file.name) + "…</strong> It stays on this device.");
+    var done = function(text){ analyzeAsync(text, file.name); };
+    var fail = function(){
+      showMsg("warn","<strong>Couldn't read that file.</strong> Try copying <span class='mono'>RagePluginHook.log</span> somewhere else and picking the copy, or open it and paste the text instead.");
+    };
+    if (file.text){
+      file.text().then(done).catch(fail);
+    } else {
+      var reader = new FileReader();
+      reader.onload = function(){ done(String(reader.result || "")); };
+      reader.onerror = fail;
+      reader.readAsText(file);
+    }
+  }
+
+  /* ---------- wiring ---------- */
+  $("sampleBtn").addEventListener("click", function(){
+    $("pasteBox").value = SAMPLE;
+    analyzeAsync(SAMPLE, "Sample log");
+  });
+  $("pasteBtn").addEventListener("click", function(){
+    analyzeAsync($("pasteBox").value, "Pasted log");
+  });
+  $("clearBtn").addEventListener("click", function(){
+    $("pasteBox").value = "";
+    $("fileInput").value = "";
+    hideMsg();
+    resultsEl.className = "";
+    lastReport = ""; lastFullReport = "";
+    $("pasteBox").focus();
+  });
+  $("againBtn").addEventListener("click", function(){
+    resultsEl.className = "";
+    hideMsg();
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+  $("fileInput").addEventListener("change", function(ev){
+    handleFile(ev.target.files && ev.target.files[0]);
+  });
+
+  var dropCard = $("dropCard");
+  ["dragenter","dragover"].forEach(function(evt){
+    dropCard.addEventListener(evt, function(e){
+      e.preventDefault();
+      dropCard.className = "card dragover";
+    });
+  });
+  ["dragleave","drop"].forEach(function(evt){
+    dropCard.addEventListener(evt, function(e){
+      e.preventDefault();
+      dropCard.className = "card";
+    });
+  });
+  dropCard.addEventListener("drop", function(e){
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) handleFile(files[0]);
+  });
+
+  $("copyBtn").addEventListener("click", function(){
+    if (!lastReport) return;
+    var note = $("copiedNote");
+    function ok(){ note.textContent = "✓ Copied — paste it into Discord."; }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = lastReport;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); ok(); }
+      catch(e){ note.textContent = "Copy didn't work here — use Download full report instead."; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastReport).then(ok).catch(fallback);
+    } else fallback();
+  });
+
+  $("downloadBtn").addEventListener("click", function(){
+    if (!lastFullReport) return;
+    var note = $("copiedNote");
+    try {
+      var blob = new Blob([lastFullReport], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "apex-log-report.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      note.textContent = "✓ Full report downloaded.";
+    } catch(e){
+      note.textContent = "Download didn't work here — use Copy Discord report instead.";
+    }
+  });
+
+  /* exposed for testing the parser without a browser */
+  window.ApexLogChecker = { analyzeLog: analyzeLog, buildReport: buildReport, sample: SAMPLE };
+})();
+</script>
+</body>
+</html>
