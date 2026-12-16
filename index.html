@@ -72,6 +72,31 @@
   label.upload{ position:relative; }
   label.upload input{ position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; }
   .file-note{ color:var(--muted); font-size:15px; margin:10px 2px 0; }
+  .sample-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .sample-chip{
+    min-height:52px; padding:10px 12px; border-radius:13px; text-align:left;
+    background:#0a1426; border:1px solid var(--line); color:var(--text);
+    font-size:15.5px; font-weight:750; line-height:1.25;
+  }
+  .sample-chip small{ display:block; color:var(--faint); font-size:13.5px; font-weight:600; margin-top:2px; }
+  .sample-chip:active{ border-color:var(--blue); background:rgba(46,166,255,.12); }
+  .sample-label{ color:var(--muted); font-size:15px; font-weight:700; margin:14px 2px 0; }
+  details.guide{ margin:0 0 26px; border:1px solid var(--line-soft); border-radius:18px; background:var(--panel); }
+  details.guide summary{
+    min-height:60px; display:flex; align-items:center; gap:10px; padding:14px 18px;
+    font-weight:850; font-size:18px; cursor:pointer; list-style:none;
+  }
+  details.guide summary::-webkit-details-marker{ display:none; }
+  details.guide summary::after{ content:"▾"; margin-left:auto; color:var(--blue); font-size:20px; }
+  details.guide[open] summary::after{ content:"▴"; }
+  .guide-body{ padding:0 18px 18px; }
+  .guide-body p{ color:var(--muted); margin:0 0 14px; }
+  ul.log-guide{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  ul.log-guide li{ padding:12px 14px; background:#0a1426; border:1px solid var(--line-soft); border-radius:14px; }
+  ul.log-guide .name{ font-family:var(--mono); font-size:15.5px; font-weight:750; overflow-wrap:anywhere; }
+  ul.log-guide .where{ color:var(--blue); font-size:14.5px; font-weight:700; display:block; margin-top:2px; overflow-wrap:anywhere; }
+  ul.log-guide .what{ color:var(--muted); font-size:15.5px; display:block; margin-top:3px; }
+  @media (min-width:720px){ .sample-grid{ grid-template-columns:repeat(4,1fr); } ul.log-guide{ grid-template-columns:1fr 1fr; } }
   textarea{
     width:100%; min-height:170px; resize:vertical; border-radius:14px;
     background:#060c17; color:var(--text); border:1px solid var(--line);
@@ -218,8 +243,8 @@
 <div class="stripe" aria-hidden="true"></div>
 <main>
   <p class="brand">APEX HQ <span class="dot">·</span> <span class="who">PHEREM SICARIO</span></p>
-  <h1>Check a <span class="thin">RagePluginHook</span> log</h1>
-  <p class="lede">Crashed in LSPDFR? Drop the log in here and get the full picture — what most likely went wrong, everything else hiding in the log, and a fix plan in the order to try it. Works right on your phone, no PC program needed.</p>
+  <h1>Check <span class="thin">any GTA V</span> log</h1>
+  <p class="lede">Crashed, won't launch, or a mod stopped working? Drop in any log from your GTA V setup — RagePluginHook, LSPDFR, ScriptHookV, ScriptHookVDotNet, ELS, FiveM, the Rockstar launcher, ReShade, and the rest. It works out which log it is, then gives you what most likely went wrong, everything else hiding in it, and a fix plan in the order to try it. Works right on your phone, no PC program needed.</p>
 
   <p class="privacy">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="#2ea6ff" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="#2ee59d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -233,28 +258,60 @@
     <div class="card" id="dropCard">
       <button type="button" class="big-btn btn-sample" id="sampleBtn">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5z" fill="#fff"/></svg>
-        <span>Try sample log<small>One tap — see exactly how it works, crash and all</small></span>
+        <span>Try a sample log<small>One tap — see exactly how it works, crash and all</small></span>
       </button>
+      <p class="sample-label">Sample for each kind of log:</p>
+      <div class="sample-grid" id="sampleGrid">
+        <button type="button" class="sample-chip" data-sample="rph">RagePluginHook<small>LSPDFR crash</small></button>
+        <button type="button" class="sample-chip" data-sample="shv">ScriptHookV<small>Unknown game version</small></button>
+        <button type="button" class="sample-chip" data-sample="shvdn">ScriptHookVDotNet<small>Script failed to load</small></button>
+        <button type="button" class="sample-chip" data-sample="els">ELS<small>Missing vehicle config</small></button>
+        <button type="button" class="sample-chip" data-sample="fivem">FiveM<small>Resource / script error</small></button>
+        <button type="button" class="sample-chip" data-sample="launcher">Rockstar Launcher<small>Won't launch / sign in</small></button>
+        <button type="button" class="sample-chip" data-sample="reshade">ReShade<small>Shader compile error</small></button>
+        <button type="button" class="sample-chip" data-sample="asi">ASI loader / OpenIV<small>.asi failed to load</small></button>
+      </div>
 
       <div class="or">OR</div>
 
       <label class="big-btn btn-upload upload" for="fileInput">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5" stroke="#2ea6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1.5 1.5 0 001.5 1.5h13A1.5 1.5 0 0020 19v-3" stroke="#2ea6ff" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <span>Upload RagePluginHook.log</span>
+        <span>Upload any GTA V log</span>
         <input type="file" id="fileInput" accept=".log,.txt,text/plain" />
       </label>
-      <p class="file-note">On PC it's in your main GTA V folder, named <span class="mono">RagePluginHook.log</span>. You can also pick any <span class="mono">.log</span> or <span class="mono">.txt</span> copy of it — or drag the file onto this box.</p>
+      <p class="file-note">Pick any <span class="mono">.log</span> or <span class="mono">.txt</span> from your GTA V folder, <span class="mono">plugins/LSPDFR</span>, FiveM, or the Rockstar launcher — or drag the file onto this box. The checker detects which log it is automatically. Not sure which one to grab? Open the guide under this box.</p>
 
       <div class="or">OR</div>
 
       <label for="pasteBox" style="font-weight:800; display:block; margin-bottom:10px;">Paste the log text</label>
-      <textarea id="pasteBox" placeholder="Paste the whole RagePluginHook.log here — or just the last chunk from around the crash…" spellcheck="false"></textarea>
+      <textarea id="pasteBox" placeholder="Paste the whole log here — RagePluginHook, ScriptHookV, ELS, FiveM, launcher, any of them — or just the last chunk from around the crash…" spellcheck="false"></textarea>
       <div class="paste-actions">
         <button type="button" class="big-btn btn-analyze" id="pasteBtn">Check pasted log</button>
         <button type="button" class="big-btn btn-ghost" id="clearBtn">Clear</button>
       </div>
     </div>
   </section>
+
+  <details class="guide" id="logGuide">
+    <summary>Which log do I grab?</summary>
+    <div class="guide-body">
+      <p>Grab the log that matches where it broke, right after it happens — most of these are overwritten on the next launch. Any other <span class="mono">.log</span> or <span class="mono">.txt</span> from these folders works too, even if it isn't listed.</p>
+      <ul class="log-guide">
+        <li><span class="name">RagePluginHook.log</span><span class="where">Main GTA V folder</span><span class="what">LSPDFR and its plugins. The first log to check for on-duty crashes, callout crashes, and plugins failing to load.</span></li>
+        <li><span class="name">LSPDFR.log / plugin .log files</span><span class="where">Main GTA V folder or plugins/LSPDFR</span><span class="what">Individual plugins (Grammar Police, StopThePed, and others) sometimes keep their own log. Best when one specific plugin misbehaves.</span></li>
+        <li><span class="name">ScriptHookV.log</span><span class="where">Main GTA V folder</span><span class="what">ScriptHookV and every .asi mod (trainers, ELS, graphics .asi files). Check this when the game crashes before LSPDFR even starts, or after a GTA V update.</span></li>
+        <li><span class="name">ScriptHookVDotNet.log</span><span class="where">Main GTA V folder (also …DotNet2 / …DotNet3)</span><span class="what">.NET scripts in your scripts folder. Check when a script won't load or throws errors in game.</span></li>
+        <li><span class="name">ELS.log</span><span class="where">Main GTA V folder</span><span class="what">Emergency Lighting System. Check when lightbars/sirens don't work or a vehicle has no ELS config.</span></li>
+        <li><span class="name">asiloader.log / OpenIV.log</span><span class="where">Main GTA V folder</span><span class="what">OpenIV's ASI loader. Check when .asi mods silently don't load at all.</span></li>
+        <li><span class="name">ReShade.log</span><span class="where">Main GTA V folder</span><span class="what">ReShade / graphics presets. Check for shader compile errors and effects that fail to load. ENB and other graphics logs work here too.</span></li>
+        <li><span class="name">CitizenFX.log / CitizenFX_log_*.log</span><span class="where">FiveM folder, or FiveM Application Data/logs</span><span class="what">FiveM client, server resources, and script errors. Grab the newest CitizenFX_log file after a FiveM crash.</span></li>
+        <li><span class="name">launcher.log</span><span class="where">Documents/Rockstar Games/Launcher</span><span class="what">Rockstar Games Launcher. Check when the game won't launch, update, or sign in at all.</span></li>
+        <li><span class="name">socialclub_launcher.log / SocialClub.log</span><span class="where">Documents/Rockstar Games/Social Club</span><span class="what">Social Club sign-in and account problems. The ros_logs folder in there works too.</span></li>
+        <li><span class="name">RAGE MP / alt:V logs</span><span class="where">That client's logs folder</span><span class="what">Other multiplayer clients. Resource, connection, and client crash errors.</span></li>
+        <li><span class="name">Any other .log / .txt</span><span class="where">Anywhere in your GTA V setup</span><span class="what">Trainer logs, mod logs, crash text files — if it's a text log from GTA V, drop it in and it'll get the same treatment.</span></li>
+      </ul>
+    </div>
+  </details>
 
   <section id="results" aria-live="polite" aria-labelledby="verdictHeadline">
     <h2><span class="step">2</span> Your verdict</h2>
@@ -296,13 +353,9 @@
 
     <div class="grid two" style="margin-top:16px;">
       <div class="panel">
-        <h3>Versions found</h3>
-        <p class="sub-note">Mismatched versions are behind a lot of LSPDFR crashes.</p>
-        <dl class="rows">
-          <div><dt>RagePluginHook</dt><dd id="vRph">—</dd></div>
-          <div><dt>LSPDFR</dt><dd id="vLspdfr">—</dd></div>
-          <div><dt>GTA V</dt><dd id="vGta">—</dd></div>
-        </dl>
+        <h3>Log type &amp; versions found</h3>
+        <p class="sub-note">Mismatched versions are behind a lot of GTA V crashes — especially right after a game update.</p>
+        <dl class="rows" id="versionRows"></dl>
         <p class="source-line" id="sourceLine"></p>
       </div>
 
@@ -317,16 +370,16 @@
     <div class="grid" style="margin-top:16px;">
       <div class="panel">
         <h3 id="loadedTitle">Plugins loaded</h3>
-        <p class="sub-note"><span class="tag">APEX</span> marks Apex HQ plugins. <span class="tag amber">OLDER</span> marks older-generation plugins worth checking for updates.</p>
+        <p class="sub-note" id="loadedNote"><span class="tag">APEX</span> marks Apex HQ plugins. <span class="tag amber">OLDER</span> marks older-generation plugins worth checking for updates.</p>
         <ul class="chips" id="loadedList"></ul>
-        <p id="loadedEmpty" style="display:none;">No plugin load lines found in this log. If you pasted only part of it, the load lines are near the top — paste the whole file for the full picture.</p>
+        <p id="loadedEmpty" style="display:none;">No load lines found in this log. If you pasted only part of it, the load lines are near the top — paste the whole file for the full picture.</p>
       </div>
 
       <div class="grid two">
         <div class="panel" id="failedPanel">
-          <h3>Plugins that failed to load</h3>
+          <h3 id="failedTitle">Plugins that failed to load</h3>
           <ul class="chips" id="failedList"></ul>
-          <p id="failedEmpty">None — every plugin in this log loaded cleanly.</p>
+          <p id="failedEmpty">None — everything in this log loaded cleanly.</p>
         </div>
 
         <div class="panel" id="missingPanel">
@@ -363,7 +416,7 @@
 
   <footer>
     <p><strong style="color:var(--muted);">Reading the verdict:</strong> a log can point at the most likely culprit, but it can't prove it. If the fix plan doesn't land it, the plugin-removal step in the plan will — the one whose removal stops the crash is your answer.</p>
-    <p>Tip: always grab the log right after the crash, before launching the game again — each launch overwrites <span class="mono">RagePluginHook.log</span>.</p>
+    <p>Tip: always grab the log right after the crash, before launching again — most GTA V logs are overwritten on the next launch. Not sure which one matches your problem? The guide above the verdict lists every log and where it lives.</p>
   </footer>
 </main>
 
@@ -415,7 +468,7 @@
     s = s.replace(/\.dll$/i,"").replace(/\.asi$/i,"");
     s = s.replace(/[.,;:]+$/,"").trim();
     if (s.length < 2 || s.length > 80) return "";
-    if (/^(the|a|an|plugin|file|assembly)$/i.test(s)) return "";
+    if (/^(the|a|an|plugin|plugins|file|files|assembly|mod|mods|script|scripts|resource|resources|effect|effects|configuration|config)$/i.test(s)) return "";
     return s;
   }
   function plural(n, word){ return n + " " + word + (n === 1 ? "" : "s"); }
@@ -462,6 +515,175 @@
   var VERSION_MISMATCH = ["BadImageFormatException","MissingMethodException","MissingFieldException","TypeLoadException","FileLoadException"];
   var CONFIG_EXC = ["FormatException","KeyNotFoundException","ArgumentNullException","ArgumentOutOfRangeException"];
 
+  /* ---------- every GTA V log type ---------- */
+  var LOG_TYPES = {
+    rph:        { label:"RagePluginHook log",        loaded:"Plugins loaded",              failed:"Plugins that failed to load",   item:"plugin",   items:"plugins" },
+    lspdfr:     { label:"LSPDFR log",                loaded:"Plugins loaded",              failed:"Plugins that failed to load",   item:"plugin",   items:"plugins" },
+    plugin:     { label:"Plugin log",                loaded:"Loaded",                      failed:"Failed to load",                item:"plugin",   items:"plugins" },
+    shv:        { label:"ScriptHookV log",           loaded:"ASI mods / scripts loaded",   failed:"ASI mods that failed to load",  item:"ASI mod",  items:"ASI mods" },
+    shvdn:      { label:"ScriptHookVDotNet log",     loaded:"Scripts loaded",              failed:"Scripts that failed to load",   item:"script",   items:"scripts" },
+    els:        { label:"ELS log",                   loaded:"ELS vehicles / configs loaded", failed:"ELS configs that failed",     item:"config",   items:"configs" },
+    asi:        { label:"ASI loader / OpenIV log",   loaded:"ASI mods loaded",             failed:"ASI mods that failed to load",  item:"ASI mod",  items:"ASI mods" },
+    reshade:    { label:"ReShade / graphics log",    loaded:"Effects loaded",              failed:"Effects that failed to load",   item:"effect",   items:"effects" },
+    fivem:      { label:"FiveM (CitizenFX) log",     loaded:"Resources started",           failed:"Resources that failed",         item:"resource", items:"resources" },
+    ragemp:     { label:"RAGE MP log",               loaded:"Resources / packages loaded", failed:"Failed to load",                item:"resource", items:"resources" },
+    altv:       { label:"alt:V log",                 loaded:"Resources loaded",            failed:"Resources that failed",         item:"resource", items:"resources" },
+    launcher:   { label:"Rockstar Launcher log",     loaded:"Loaded / started",            failed:"Failed to load / start",        item:"item",     items:"items" },
+    socialclub: { label:"Social Club log",           loaded:"Loaded / started",            failed:"Failed to load / start",        item:"item",     items:"items" },
+    generic:    { label:"GTA V log",                 loaded:"Loaded",                      failed:"Failed to load",                item:"item",     items:"items" }
+  };
+  function detectLogType(text, filename){
+    var name = String(filename || "").toLowerCase().split(/[\\/]/).pop();
+    if (/ragepluginhook/.test(name)) return "rph";
+    if (/scripthookvdotnet|shvdn/.test(name)) return "shvdn";
+    if (/scripthookv/.test(name)) return "shv";
+    if (/^els[._\- ]/.test(name) || name === "els.log" || name === "els.txt") return "els";
+    if (/citizenfx|fivem/.test(name)) return "fivem";
+    if (/socialclub|social_club|ros_log/.test(name)) return "socialclub";
+    if (/reshade|enbseries|enblocal/.test(name)) return "reshade";
+    if (/asiloader|asi_loader|openiv/.test(name)) return "asi";
+    if (/gtavlauncher|playgtav|launcher/.test(name)) return "launcher";
+    if (/ragemp|rage_mp|rage-mp/.test(name)) return "ragemp";
+    if (/altv|alt_v|alt-v/.test(name)) return "altv";
+    if (/lspdfr|lspd[ _\-]?first/.test(name)) return "lspdfr";
+
+    var head = text.slice(0, 60000);
+    function score(re){ var m = head.match(re); return m ? m.length : 0; }
+    var scores = {
+      rph:        score(/RAGE Plugin Hook|RagePluginHook/gi) * 4 + score(/Loading plugin "/gi) * 2 + score(/going on duty/gi),
+      lspdfr:     score(/LSPD First Response|LSPDFR/gi),
+      shv:        score(/ScriptHookV(?!DotNet)/gi) * 4 + score(/Registering script|dev-c\.com/gi) * 3 + score(/\bCORE:|\bINIT:/g),
+      shvdn:      score(/ScriptHookVDotNet|SHVDN/gi) * 4 + score(/Loading scripts from|Loaded script/gi) * 2,
+      els:        score(/(^|\n)\s*\[?ELS[:\]]/g) * 3 + score(/Emergency Lighting|\.vcf\b/gi) * 2,
+      asi:        score(/asiloader|ASI loader|OpenIV/gi) * 3 + score(/Loading ASI/gi) * 2,
+      reshade:    score(/ReShade|crosire/gi) * 4 + score(/shader|effect file|\.fx\b/gi),
+      fivem:      score(/CitizenFX|FiveM/gi) * 4 + score(/GTAProcess|Ros-Title|adhesive|Started resource/gi) * 2,
+      ragemp:     score(/RAGE Multiplayer|RAGE MP|ragemp/gi) * 4,
+      altv:       score(/alt:V|altv/gi) * 4,
+      launcher:   score(/Rockstar Games Launcher|GTAVLauncher|PlayGTAV/gi) * 4 + score(/\[ *DISPLAY\]|\[ *ERROR\]/g),
+      socialclub: score(/Social Club|socialclub/gi) * 3
+    };
+    var best = "generic", bestScore = 0;
+    Object.keys(scores).forEach(function(k){
+      if (scores[k] > bestScore){ bestScore = scores[k]; best = k; }
+    });
+    if (bestScore < 3){
+      if (/\b(callout|on duty|dispatch)\b/i.test(head) &&
+          /(StopThePed|UltimateBackup|GrammarPolice|Compulite|CalloutInterface|ApexCallouts|FelonyDispatch)/i.test(head)) return "plugin";
+      return "generic";
+    }
+    /* A RagePluginHook log mentions LSPDFR constantly — RPH wins that tie. */
+    if (best === "lspdfr" && scores.rph > 0) return "rph";
+    return best;
+  }
+
+  /* GTA V's own ERR_ codes, in plain English. */
+  var ERR_MEANING = {
+    "ERR_GFX_D3D_INIT": "The game couldn't start Direct3D (graphics). Usually a graphics driver problem, a broken ReShade/ENB install, or overlays fighting the game.",
+    "ERR_GFX_STATE": "The graphics device got into a bad state mid-game — driver crash, overheating GPU, or a graphics mod (ReShade/ENB/NVE) pushing it over.",
+    "ERR_GFX_D3D_DEFERRED": "A deferred Direct3D operation failed — graphics driver or graphics-mod related, same family as ERR_GFX_STATE.",
+    "ERR_MEM_EMBEDDEDALLOC_ALLOC": "The game ran out of its embedded memory pool. Heavy addon vehicles/peds and big mods folders cause this without a proper gameconfig + heap setup.",
+    "ERR_MEM_VIRTUALALLOC": "The game couldn't allocate virtual memory. Heavy mods, high settings, or a missing heap/packfile setup.",
+    "ERR_FIL_PACK_1": "A packfile (.rpf) couldn't be read — corrupt file, a broken mods-folder edit, or an update.rpf that no longer matches the game version.",
+    "ERR_FIL_PACK_2": "A packfile (.rpf) failed while loading — corrupt or mismatched mods-folder files are the usual cause.",
+    "ERR_FIL_PACK_3": "A packfile (.rpf) failed while loading — corrupt or mismatched mods-folder files are the usual cause.",
+    "ERR_SYS_FILELOAD": "The game failed loading a system file — often a modded file in the mods folder, or game files that need verifying.",
+    "ERR_SYS_INVALIDRESOURCE_5": "A game resource is invalid for this version — usually a mods-folder file built for an older GTA V.",
+    "ERR_STR_FAILURE_3": "Streaming failed to load world data in time — slow drive, heavy map/vehicle mods, or memory pressure.",
+    "ERR_NET_": "A network/online error — connection, Rockstar services, or account/session trouble rather than a mod file."
+  };
+  function errMeaning(code){
+    if (ERR_MEANING[code]) return ERR_MEANING[code];
+    var prefixes = ["ERR_GFX","ERR_MEM","ERR_FIL","ERR_SYS","ERR_NET","ERR_STR"];
+    for (var i=0;i<prefixes.length;i++){
+      if (code.indexOf(prefixes[i]) === 0){
+        if (prefixes[i] === "ERR_GFX") return "A graphics (Direct3D) error — driver, overlay, or graphics-mod related.";
+        if (prefixes[i] === "ERR_MEM") return "The game ran out of memory it could use — heavy mods/settings, or a missing heap/gameconfig setup.";
+        if (prefixes[i] === "ERR_FIL") return "A game/pack file couldn't be read — corrupt or mismatched mods-folder files are the usual cause.";
+        if (prefixes[i] === "ERR_SYS") return "A game system file failed to load — modded files or game files needing verification.";
+        if (prefixes[i] === "ERR_NET") return ERR_MEANING["ERR_NET_"];
+        if (prefixes[i] === "ERR_STR") return ERR_MEANING["ERR_STR_FAILURE_3"];
+      }
+    }
+    return "One of GTA V's own error codes. The lines around it in the log say which system gave up.";
+  }
+
+  /* Known crash signatures across all GTA V logs. */
+  var SIGNATURES = [
+    { id:"unknown-version", sev:"critical",
+      re:/unknown game version|unsupported game version|game version.*not supported|check http:\/\/dev-c\.com/i,
+      title:"ScriptHookV doesn't recognise this GTA V version",
+      detail:"This is the classic after-a-GTA-update crash: the game updated, ScriptHookV hasn't caught up (or your copy is old). Nothing that depends on ScriptHookV — trainers, ELS, .asi mods — will work until it matches.",
+      fix:"Update ScriptHookV to the build for your GTA V version",
+      fixDetail:"Get the current ScriptHookV from its official page and replace ScriptHookV.dll (and dinput8.dll) in the GTA V folder. If no update exists yet for a brand-new game patch, you have to wait for one — or play without .asi mods meanwhile. Don't download ScriptHookV from random fix-it sites." },
+    { id:"d3d-removed", sev:"critical",
+      re:/DXGI_ERROR_DEVICE_REMOVED|DXGI_ERROR_DEVICE_HUNG|device (?:was )?removed|device lost|0x887A000[56]|ERR_GFX/i,
+      title:"Graphics device removed / hung (Direct3D crash)",
+      detail:"Windows/the driver reset the GPU mid-game. Overheating, an unstable overclock, a driver bug, or a heavy graphics mod (ReShade/ENB/NVE/QuantV) are the usual causes.",
+      fix:"Update (or clean-reinstall) the graphics driver, then test without graphics mods",
+      fixDetail:"Install the current driver for your GPU. Then rename dxgi.dll / d3d11.dll (ReShade/ENB) out of the way and retest — if the crash stops, rebuild the graphics setup on current versions. Watch GPU temperatures if it keeps happening in clean tests too." },
+    { id:"access-violation", sev:"critical",
+      re:/access violation|0xC0000005|0xC0000409|EXCEPTION_ACCESS_VIOLATION/i,
+      title:"Access violation (native crash, 0xC0000005 family)",
+      detail:"Native code touched memory it shouldn't have. A mod built for another game version, a corrupt game/mod file, or an outdated hook after a game update are the top causes — the mod named nearest this line is the first suspect.",
+      fix:"Update every hook/mod to match your GTA V, then test clean",
+      fixDetail:"ScriptHookV, RagePluginHook, LSPDFR, and .asi mods all need builds matching your GTA V version after an update. Then do the clean-baseline test in this plan to corner the exact file." },
+    { id:"vcredist", sev:"high",
+      re:/MSVCR\d+\.dll|MSVCP\d+\.dll|VCRUNTIME\d+\.dll|api-ms-win-[a-z\-]+\.dll|Visual C\+\+.*(?:missing|not found|redistributable)/i,
+      title:"Microsoft Visual C++ runtime missing",
+      detail:"A mod needs the Visual C++ Redistributable and Windows can't find it. This stops ScriptHookV, ELS, and many .asi/.dll mods from loading at all.",
+      fix:"Install the Visual C++ Redistributables (x64)",
+      fixDetail:"Install Microsoft's Visual C++ Redistributable packages — the current 2015–2022 x64 one covers most mods; older mods may also want the 2013 x64 package. Restart, then retest. Never download single MSVCR/VCRUNTIME .dll files from fix-it sites." },
+    { id:"dotnet", sev:"high",
+      re:/\.NET Framework.*(?:not found|missing|required)|CLR.*(?:failed|could not)|mscorlib.*(?:not found|missing)|Could not load file or assembly 'System/i,
+      title:".NET Framework problem",
+      detail:"A .NET script/plugin couldn't get the framework it needs. ScriptHookVDotNet and LSPDFR plugins depend on it.",
+      fix:"Install/repair .NET Framework 4.8 and the C++ redistributables",
+      fixDetail:"Install Microsoft .NET Framework 4.8 (or repair it in Windows Features), plus the Visual C++ 2015–2022 x64 redistributable, then restart and retest." },
+    { id:"heap", sev:"high",
+      re:/ERR_MEM_|heap (?:limit|exceeded)|packfile limit (?:exceeded|reached)/i,
+      title:"Memory / heap limit hit",
+      detail:"Addon vehicles, peds, and map mods need more memory than the stock game allows. Without a current gameconfig plus HeapAdjuster and Packfile Limit Adjuster, the game crashes loading them.",
+      fix:"Install a current gameconfig + HeapAdjuster + Packfile Limit Adjuster",
+      fixDetail:"Use versions matched to your GTA V build, installed exactly where their readmes say (gameconfig goes in the mods folder). Then retest — and if you just added a big vehicle pack, test with it removed to confirm." },
+    { id:"packfile", sev:"high",
+      re:/ERR_FIL_PACK|corrupt.*\.rpf|failed to (?:open|read).*\.rpf|invalid.*packfile/i,
+      title:"Corrupt or mismatched packfile (.rpf)",
+      detail:"A .rpf archive couldn't be read. Broken mods-folder edits and an update.rpf left over from an older game version cause most of these.",
+      fix:"Test with the mods folder renamed, then rebuild the broken .rpf",
+      fixDetail:"Rename mods to mods_off and launch. If it works, the problem is inside mods — after a game update, copy the fresh update.rpf from update/ into mods/update/ and re-apply your edits. Verify game files in Steam/Epic/Rockstar Launcher if it still fails clean." },
+    { id:"fivem-entitlement", sev:"high",
+      re:/entitlement|could not verify.*account|failed to (?:fetch|get).*server list|adhesive.*(?:failed|error)|could not load component/i,
+      title:"FiveM account / component problem",
+      detail:"FiveM couldn't verify your Rockstar account, reach its services, or load a client component. This is account/connection/install trouble, not a server resource.",
+      fix:"Sign in to Rockstar, clear FiveM cache, then reinstall FiveM if needed",
+      fixDetail:"Make sure you can sign in to your Rockstar account in a browser, check your connection/firewall isn't blocking FiveM, clear the FiveM cache (FiveM Application Data/cache, keep the game folder), and relaunch. Still failing? Reinstall FiveM clean — your GTA V install stays untouched." },
+    { id:"launcher-service", sev:"high",
+      re:/Rockstar Games Library Service|failed to connect to.*Rockstar|Social Club initialization failed|unable to (?:launch|start).*GTA|launcher.*(?:failed|error).*service/i,
+      title:"Rockstar Launcher / Social Club service problem",
+      detail:"The launcher couldn't reach Rockstar's service or initialise Social Club, so the game never got started. Account, connection, antivirus, or a broken launcher install — not your mods.",
+      fix:"Fix the launcher first: sign in, allow it through antivirus, reinstall if needed",
+      fixDetail:"Sign in to Rockstar in a browser to rule out account trouble, add the Rockstar Games Launcher and GTA V folders to antivirus exclusions, run the launcher once as administrator, and if it still fails, reinstall the launcher (your game files stay). Mods can't be tested until the clean game launches." },
+    { id:"shader-compile", sev:"high",
+      re:/failed to compile|shader.*(?:compile|error)|effect.*failed to (?:load|compile)|compilation failed/i,
+      title:"Shader / effect failed to compile",
+      detail:"A ReShade/ENB effect couldn't compile — usually an effect pack that doesn't match the ReShade version, a missing include file, or a preset pointing at effects you don't have.",
+      fix:"Match the effect pack to your ReShade version",
+      fixDetail:"Reinstall ReShade with the effects your preset needs (or update the preset pack), and make sure the preset's effect search paths point at folders that exist. Test with ReShade's default effects first: if those compile, the preset pack is the problem." },
+    { id:"els-vcf", sev:"medium",
+      re:/\.vcf\b.*(?:not found|missing|failed|could not)|no (?:ELS )?config(?:uration)? for (?:vehicle|model)|vehicle.*not.*ELS/i,
+      title:"ELS vehicle config (.vcf) missing",
+      detail:"ELS has no config file for a vehicle, so its lights/sirens won't work properly. The .vcf name must match the vehicle model name exactly.",
+      fix:"Install the matching .vcf for that vehicle",
+      fixDetail:"Put the vehicle's .vcf file in the ELS pack_default folder (or the pack folder your ELS.ini points at), named exactly after the model. If the vehicle never came with a .vcf, it isn't ELS-enabled — use a non-ELS setup for it or pick an ELS vehicle." },
+    { id:"asi-not-loading", sev:"high",
+      re:/dinput8\.dll.*(?:missing|not found|failed)|asi loader.*(?:missing|failed|not found)|failed to load.*\.asi/i,
+      title:"ASI loader / .asi mod failed to load",
+      detail:"An .asi mod (or the loader itself) couldn't start. Missing dinput8.dll, an .asi built for another game version, or a missing dependency .dll are the usual causes.",
+      fix:"Reinstall the ASI loader + ScriptHookV, then add .asi mods back one at a time",
+      fixDetail:"Make sure dinput8.dll (OpenIV ASI loader or ScriptHookV's) and a current ScriptHookV.dll are in the GTA V folder. Move all .asi files out, confirm the game launches, then add them back one at a time — the one that breaks it needs an update or removal." }
+  ];
+
   /* ---------- sample log ---------- */
   var SAMPLE = [
     "[12/15/2026 9:41:02 PM.104] RAGE Plugin Hook v1.109.1334.16431",
@@ -502,6 +724,68 @@
     "[12/15/2026 9:52:09 PM.501] Plugin \"ApexCallouts\" has crashed and was terminated by RagePluginHook."
   ].join("\n");
 
+  var SAMPLES = {
+    rph: { label:"Sample RagePluginHook log", file:"RagePluginHook.log", text:SAMPLE },
+    shv: { label:"Sample ScriptHookV log", file:"ScriptHookV.log", text:[
+      "[21:40:58.102] INIT: Started in GTA V folder",
+      "[21:40:58.140] INIT: ScriptHookV version 1.0.3258.0",
+      "[21:40:58.151] INIT: Game version 1.0.3889.0 (build 3889)",
+      "[21:40:58.160] FATAL: Unknown game version, check http://dev-c.com for updates",
+      "[21:40:58.161] CORE: Unloading ASI mods",
+      "[21:40:58.162] CORE: ScriptHookV shutting down"
+    ].join("\n") },
+    shvdn: { label:"Sample ScriptHookVDotNet log", file:"ScriptHookVDotNet.log", text:[
+      "[21:41:02] [INFO] Initializing ScriptHookVDotNet version 3.6.0",
+      "[21:41:02] [INFO] Loading scripts from C:\\Users\\PlayerOne\\Games\\Grand Theft Auto V\\scripts",
+      "[21:41:03] [INFO] Loaded script 'Speedometer.dll'",
+      "[21:41:03] [INFO] Loaded script 'FuelMod.dll'",
+      "[21:41:03] [ERROR] Failed to load script 'VehicleShop.dll': System.IO.FileNotFoundException: Could not load file or assembly 'NativeUI, Version=1.9.1.0' — missing dependency NativeUI.dll",
+      "[21:41:09] [ERROR] Unhandled exception in script 'FuelMod': System.NullReferenceException: Object reference not set to an instance of an object.",
+      "[21:41:09] [ERROR]    at FuelMod.FuelScript.OnTick(Object sender, EventArgs e)"
+    ].join("\n") },
+    els: { label:"Sample ELS log", file:"ELS.log", text:[
+      "ELS: ELS for GTA V version 1.05 loading",
+      "ELS: Loaded ELS.ini configuration",
+      "ELS: Loaded vehicle configuration POLICE.vcf",
+      "ELS: Loaded vehicle configuration POLICE2.vcf",
+      "ELS: WARNING: No ELS config for vehicle SHERIFF2 — SHERIFF2.vcf not found in pack_default",
+      "ELS: ERROR: Failed to load vehicle configuration FBI2.vcf: file not found",
+      "ELS: ELS initialised with 2 vehicle configs"
+    ].join("\n") },
+    fivem: { label:"Sample FiveM log", file:"CitizenFX_log_2026-12-15.log", text:[
+      "[     0] [    GTAProcess] FiveM (CitizenFX) client starting, game build 3095",
+      "[  4210] [    GTAProcess] Connecting to server",
+      "[  9800] [    Console] Started resource chat",
+      "[ 10120] [    Console] Started resource spawnmanager",
+      "[ 11400] [    Console] Failed to start resource apex-hud: could not load file hud.lua",
+      "[ 30250] [    Console] SCRIPT ERROR in resource apex-hud: @apex-hud/client.lua:42: attempt to index a nil value (field 'player')",
+      "[ 30251] [    Console] Error: Unhandled exception in resource apex-hud, stopping resource"
+    ].join("\n") },
+    launcher: { label:"Sample Rockstar Launcher log", file:"launcher.log", text:[
+      "[2026-12-15 21:40:01.102] [ DISPLAY] [ 1234] Rockstar Games Launcher version 1.0.90.2126 starting",
+      "[2026-12-15 21:40:02.310] [ DISPLAY] [ 1234] Checking for updates",
+      "[2026-12-15 21:40:05.881] [   ERROR] [ 1234] Failed to connect to Rockstar Games Library Service",
+      "[2026-12-15 21:40:05.882] [   ERROR] [ 1234] Social Club initialization failed",
+      "[2026-12-15 21:40:05.900] [ DISPLAY] [ 1234] Unable to launch Grand Theft Auto V"
+    ].join("\n") },
+    reshade: { label:"Sample ReShade log", file:"ReShade.log", text:[
+      "21:41:02:102 | INFO  | Initializing crosire's ReShade version '6.3.3' (64-bit) built on '2026-11-01'",
+      "21:41:02:140 | INFO  | Registering hooks for 'C:\\Users\\PlayerOne\\Games\\Grand Theft Auto V\\GTA5.exe' ...",
+      "21:41:03:210 | INFO  | Loaded effect 'Clarity.fx'",
+      "21:41:03:388 | ERROR | Failed to compile effect 'CinematicDOF.fx': shader compilation failed, missing include file 'ReShadeUI.fxh'",
+      "21:41:03:402 | WARNING | Effect 'CinematicDOF.fx' failed to load, preset will be incomplete"
+    ].join("\n") },
+    asi: { label:"Sample ASI loader log", file:"asiloader.log", text:[
+      "[21:41:02] ASI loader (OpenIV) starting in GTA V folder",
+      "[21:41:02] Loading ASI \"TrainerV.asi\"",
+      "[21:41:02] Loaded ASI \"TrainerV.asi\" successfully",
+      "[21:41:02] Loading ASI \"ELS.asi\"",
+      "[21:41:02] ERROR: Failed to load ASI \"ELS.asi\": Could not load file or assembly 'AdvancedHookV.dll' — missing dependency AdvancedHookV.dll",
+      "[21:41:03] Loading ASI \"HeapAdjuster.asi\"",
+      "[21:41:03] Loaded ASI \"HeapAdjuster.asi\" successfully"
+    ].join("\n") }
+  };
+
   /* ---------- parsing ---------- */
   function firstMatch(text, regexes){
     for (var i=0;i<regexes.length;i++){
@@ -524,6 +808,15 @@
         sec: Date.UTC(parseInt(m[3],10), parseInt(m[1],10)-1, parseInt(m[2],10), hh, parseInt(m[5],10), parseInt(m[6],10))/1000
       };
     }
+    m = line.match(/\[(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2}):(\d{2})/);
+    if (m){
+      return {
+        label: m[1]+"-"+m[2]+"-"+m[3]+" "+m[4]+":"+m[5]+":"+m[6],
+        clock: m[4]+":"+m[5]+":"+m[6],
+        sec: Date.UTC(parseInt(m[1],10), parseInt(m[2],10)-1, parseInt(m[3],10),
+                      parseInt(m[4],10), parseInt(m[5],10), parseInt(m[6],10))/1000
+      };
+    }
     m = line.match(/\[(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d+))?\]/);
     if (m){
       return {
@@ -531,15 +824,48 @@
         sec: parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10)
       };
     }
+    /* ReShade: 21:41:02:123 | INFO | ... */
+    m = line.match(/^\s*(\d{1,2}):(\d{2}):(\d{2})[:.]\d+\s*\|/);
+    if (m){
+      return {
+        label: m[1]+":"+m[2]+":"+m[3], clock: m[1]+":"+m[2]+":"+m[3],
+        sec: parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10)
+      };
+    }
+    /* FiveM CitizenFX: [  30250] [ Console] ... (milliseconds since start) */
+    m = line.match(/^\s*\[\s*(\d{3,})\s*\]/);
+    if (m){
+      var ms = parseInt(m[1],10);
+      return { label: "+" + fmtDuration(ms/1000), clock: "+" + fmtDuration(ms/1000), sec: ms/1000 };
+    }
+    /* Bare ISO / date-time at line start (launcher, social club, generic) */
+    m = line.match(/^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2}):(\d{2})/);
+    if (m){
+      return {
+        label: m[1]+"-"+m[2]+"-"+m[3]+" "+m[4]+":"+m[5]+":"+m[6],
+        clock: m[4]+":"+m[5]+":"+m[6],
+        sec: Date.UTC(parseInt(m[1],10), parseInt(m[2],10)-1, parseInt(m[3],10),
+                      parseInt(m[4],10), parseInt(m[5],10), parseInt(m[6],10))/1000
+      };
+    }
     return null;
   }
   function stripStamp(line){
-    return line.replace(/^\s*\[[^\]]*\]\s*/, "").trim();
+    var s = String(line).trim();
+    s = s.replace(/^\d{1,2}:\d{2}:\d{2}[:.]\d+\s*\|\s*[A-Z]+\s*\|\s*/, ""); /* ReShade */
+    for (var i=0;i<3;i++){
+      var next = s.replace(/^\[[^\]]{0,40}\]\s*/, "");
+      if (next === s) break;
+      s = next;
+    }
+    return s.trim();
   }
 
-  function analyzeLog(text){
+  function analyzeLog(text, filename){
     var lines = text.split(/\r\n|\r|\n/);
     var totalLines = lines.length;
+    var logType = detectLogType(text, filename);
+    var typeInfo = LOG_TYPES[logType] || LOG_TYPES.generic;
 
     var rphVer = firstMatch(text, [
       /(?:RAGE Plugin Hook|RagePluginHook)\s*v(?:ersion)?\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,3})/i,
@@ -559,6 +885,49 @@
     ]);
     var gtaDisplay = gtaVer ? (gtaBuild && gtaVer.indexOf(gtaBuild) === -1 ? gtaVer + " (build " + gtaBuild + ")" : gtaVer)
                             : (gtaBuild ? "build " + gtaBuild : "");
+    /* versions for the other log types */
+    var shvVer = firstMatch(text, [
+      /ScriptHookV(?!\s*DotNet)[^\n]{0,40}?(?:version|v)\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,3})/i
+    ]);
+    var shvdnVer = firstMatch(text, [
+      /ScriptHookVDotNet[^\n]{0,40}?(?:version|v)\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,3})/i
+    ]);
+    var elsVer = firstMatch(text, [
+      /\bELS\b[^\n]{0,40}?(?:version|v)\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,2})/i
+    ]);
+    var reshadeVer = firstMatch(text, [
+      /ReShade[^\n]{0,40}?(?:version|v)\s*[:=]?\s*'?([0-9]+\.[0-9]+(?:\.[0-9]+){0,2})/i
+    ]);
+    var fivemBuild = firstMatch(text, [
+      /(?:FiveM|CitizenFX)[^\n]{0,60}?(?:game build|build)\s*[:=#]?\s*([0-9]{3,})/i,
+      /game build\s*[:=#]?\s*([0-9]{3,})/i
+    ]);
+    var launcherVer = firstMatch(text, [
+      /(?:Rockstar Games Launcher|GTAVLauncher|Social Club)[^\n]{0,40}?(?:version|v)\s*[:=]?\s*([0-9]+\.[0-9]+(?:\.[0-9]+){0,3})/i
+    ]);
+    var versions = [];
+    function addVersion(label, value){ if (value) versions.push({ label:label, value:value }); }
+    if (logType === "rph" || logType === "lspdfr" || logType === "plugin"){
+      addVersion("RagePluginHook", rphVer); addVersion("LSPDFR", lspdfrVer); addVersion("GTA V", gtaDisplay);
+    } else if (logType === "shv" || logType === "asi"){
+      addVersion("ScriptHookV", shvVer); addVersion("GTA V", gtaDisplay);
+    } else if (logType === "shvdn"){
+      addVersion("ScriptHookVDotNet", shvdnVer); addVersion("ScriptHookV", shvVer); addVersion("GTA V", gtaDisplay);
+    } else if (logType === "els"){
+      addVersion("ELS", elsVer); addVersion("ScriptHookV", shvVer); addVersion("GTA V", gtaDisplay);
+    } else if (logType === "reshade"){
+      addVersion("ReShade", reshadeVer); addVersion("GTA V", gtaDisplay);
+    } else if (logType === "fivem" || logType === "ragemp" || logType === "altv"){
+      addVersion("Game build", fivemBuild || gtaBuild); addVersion("GTA V", gtaVer);
+    } else if (logType === "launcher" || logType === "socialclub"){
+      addVersion(logType === "launcher" ? "Rockstar Launcher" : "Social Club", launcherVer);
+      addVersion("GTA V", gtaDisplay);
+    } else {
+      addVersion("RagePluginHook", rphVer); addVersion("LSPDFR", lspdfrVer);
+      addVersion("ScriptHookV", shvVer); addVersion("ScriptHookVDotNet", shvdnVer);
+      addVersion("ELS", elsVer); addVersion("ReShade", reshadeVer);
+      addVersion("GTA V", gtaDisplay);
+    }
 
     var tentative = [], tentativeSeen = {}, loadAttempts = {};
     var loadedOk = {}, failed = [], failedSeen = {};
@@ -573,6 +942,8 @@
     var configIssues = [], spawnFailures = 0, accessIssues = 0, oomCount = 0;
     var unsupportedLines = [], legacyWarned = {}, duplicateLoads = [];
     var lspdfrLoaded = false;
+    var errCodes = {}, errCodeOrder = [];
+    var signaturesFound = [];
 
     function addTentative(name){
       name = cleanPluginName(name);
@@ -581,6 +952,13 @@
       loadAttempts[k] = (loadAttempts[k] || 0) + 1;
       if (!tentativeSeen[k]){ tentativeSeen[k] = true; tentative.push(name); }
       if (/lspd first response/i.test(name)) lspdfrLoaded = true;
+    }
+    function addLoaded(name){
+      name = cleanPluginName(name);
+      if (!name) return;
+      var k = name.toLowerCase();
+      if (!tentativeSeen[k]) addTentative(name);
+      loadedOk[k] = true;
     }
     function addFailed(name){
       name = cleanPluginName(name);
@@ -598,12 +976,12 @@
       if (!name) return;
       name = String(name).trim().replace(/^["']|["']$/g,"");
       if (!name || name.length > 90) return;
-      var k = name.toLowerCase().replace(/\.(dll|ini|xml|json|config)$/,"");
+      var k = name.toLowerCase().replace(/\.(dll|ini|xml|json|config|vcf|fx|fxh|asi|meta|rpf|lua|js|dat|bin|cfg)$/,"");
       if (missingSeen[k]){
         var existing = missing[missingSeen[k]-1];
         if (existing){
-          if (!/\.(dll|ini|xml|json|config)$/i.test(existing.name) &&
-              /\.(dll|ini|xml|json|config)$/i.test(name)) existing.name = name;
+          if (!/\.(dll|ini|xml|json|config|vcf|fx|fxh|asi|meta|rpf)$/i.test(existing.name) &&
+              /\.(dll|ini|xml|json|config|vcf|fx|fxh|asi|meta|rpf)$/i.test(name)) existing.name = name;
           if (version && !existing.version) existing.version = version;
         }
         return;
@@ -640,6 +1018,22 @@
       else if ((m = line.match(/Plugin\s+"([^"]+)"\s+(?:has\s+)?failed to load/i))) addFailed(m[1]);
       else if ((m = line.match(/Unable to load plugin\s+"([^"]+)"/i))) addFailed(m[1]);
 
+      /* --- loaded / failed for the other log types --- */
+      if ((m = line.match(/\b(?:Loading|Registering|Starting)\s+(?:ASI|script|resource|effect|package)\s+["']([^"']+)["']/i))) addTentative(m[1]);
+      else if ((m = line.match(/\b(?:Loading|Starting)\s+(?:ASI|script|resource|effect)\s+([A-Za-z0-9_.\-]+)/i))) addTentative(m[1]);
+      if ((m = line.match(/Loaded\s+(?:ASI|script|effect|resource|plugin)\s+["']([^"']+)["']/i))) addLoaded(m[1]);
+      else if ((m = line.match(/Loaded\s+(?:ASI|script|effect|resource)\s+([A-Za-z0-9_.\-]+)/i))) addLoaded(m[1]);
+      if ((m = line.match(/Started\s+(?:resource|script)\s+["']?([A-Za-z0-9_.\-]+)/i))) addLoaded(m[1]);
+      if ((m = line.match(/Loaded\s+(?:vehicle\s+)?configuration\s+([A-Za-z0-9_.\-]+\.vcf)/i))) addLoaded(m[1]);
+      if ((m = line.match(/CORE:\s*(?:Registering|Started|Loading)\s+script\s+['"]([^'"]+)['"]/i))) addLoaded(m[1]);
+
+      if ((m = line.match(/Failed to (?:load|start|compile)\s+(?:ASI|script|resource|effect|vehicle configuration|configuration|plugin)?\s*["']([^"']+)["']/i))) addFailed(m[1]);
+      else if ((m = line.match(/Failed to (?:load|start|compile)\s+(?:ASI|script|resource|effect|vehicle configuration|configuration)\s+([A-Za-z0-9_.\-]+)/i))) addFailed(m[1]);
+      if ((m = line.match(/(?:script|resource|effect)\s+["']([^"']+)["']\s+(?:failed to load|has crashed|stopped)/i))) addFailed(m[1]);
+      if ((m = line.match(/Unhandled exception in (?:script|resource)\s+["']([^"']+)["']/i))){ addCrashed(m[1]); }
+      if ((m = line.match(/SCRIPT ERROR in resource\s+([A-Za-z0-9_.\-]+)/i))){ addCrashed(m[1]); }
+      if ((m = line.match(/stopping resource\s+([A-Za-z0-9_.\-]+)/i))) addFailed(m[1]);
+
       if ((m = line.match(/Plugin\s+"([^"]+)"\s+has crashed/i))) addCrashed(m[1]);
       if ((m = line.match(/\b([A-Za-z][A-Za-z0-9_]*)\s+threw an unhandled exception/i))) addCrashed(m[1]);
       if ((m = line.match(/Plugin\s+"([^"]+)"\s+(?:was\s+)?terminated/i))) addCrashed(m[1]);
@@ -648,17 +1042,30 @@
         var asm = m[1].trim();
         addMissing(/\.dll$/i.test(asm) ? asm : asm + ".dll", i+1, m[2] || "");
       }
-      if ((m = line.match(/(?:FileNotFoundException|DirectoryNotFoundException)[^\n]*?'([^']+)'/i))){
+      if ((m = line.match(/(?:FileNotFoundException|DirectoryNotFoundException)[^\n]*?'([^',]+)(?:,[^']*)?'/i))){
+        var fnName = m[1].split(/[\\/]/).pop().trim();
+        if (/\.(dll|ini|xml|json|config|vcf|fxh|fx|asi|meta|rpf|lua|js|dat|bin|cfg)$/i.test(fnName)) addMissing(fnName, i+1);
+        else if (/^[A-Za-z0-9_\-]+$/.test(fnName)) addMissing(fnName + ".dll", i+1);
+      }
+      if ((m = line.match(/could not load file\s+([A-Za-z0-9_\-\/\\]+\.(?:lua|js|dll|ini|xml|json|vcf|fxh|fx|meta|dat|cfg))\b/i))){
         addMissing(m[1].split(/[\\/]/).pop(), i+1);
       }
       if ((m = line.match(/Could not find file\s+'([^']+)'/i))){
         addMissing(m[1].split(/[\\/]/).pop(), i+1);
       }
-      if ((m = line.match(/missing (?:dependency|file)[:\s]+([A-Za-z0-9_.\-]+\.(?:dll|ini|xml|json|config))/i))){
+      if ((m = line.match(/missing (?:dependency|include file|file)[:\s]+['"]?([A-Za-z0-9_.\-]+\.(?:dll|ini|xml|json|config|vcf|fxh|fx|asi|meta|rpf|lua|js|dat|bin|cfg))(?![A-Za-z0-9])/i))){
         addMissing(m[1], i+1);
       }
-      if (/FileNotFound|Could not load file or assembly|missing/i.test(line)){
-        var fm = line.match(/([A-Za-z0-9][A-Za-z0-9_.\-]*\.(?:dll|ini))\b/);
+      if ((m = line.match(/([A-Za-z0-9][A-Za-z0-9_.\-]*\.(?:vcf|fxh|fx|meta|rpf|asi|dll|ini|xml|json|cfg|dat))\b[^\n]{0,20}?\b(?:not found|missing(?!\s+(?:include|dependency))|does not exist|no such file)/i))){
+        addMissing(m[1], i+1);
+      }
+      if ((m = line.match(/(?:could not (?:find|open|load|read)|failed to (?:open|read|find)|unable to (?:open|find|load))\s+(?:file\s+)?['"]([^'"]+)['"]/i))){
+        var missName = m[1].split(/[\\/]/).pop();
+        if (/\.(dll|ini|xml|json|config|vcf|fx|fxh|asi|meta|rpf|lua|js|dat|bin|cfg)$/i.test(missName)) addMissing(missName, i+1);
+      }
+      if (/FileNotFound|Could not load file or assembly|missing/i.test(line) &&
+          !missing.some(function(mm){ return mm.line === i+1; })){
+        var fm = line.match(/([A-Za-z0-9][A-Za-z0-9_.\-]*\.(?:dll|ini|vcf|fxh|asi))\b/);
         if (fm) addMissing(fm[1], i+1);
       }
 
@@ -672,8 +1079,21 @@
       }
 
       var isExc = /exception/i.test(line);
-      var isErr = /\berror\b|\bfatal\b|unhandled|has crashed/i.test(line);
+      var isErr = /\berror\b|\bfatal\b|unhandled|has crashed|access violation|\bERR_[A-Z]|failed to (?:load|start|compile|connect|launch)|could not (?:load|connect|verify|find)/i.test(line);
       var isWarn = /\bwarning\b|\bwarn\b/i.test(line);
+      var errCodeM = line.match(/\b(ERR_[A-Z0-9_]+)\b/);
+      if (errCodeM){
+        var code = errCodeM[1];
+        if (!errCodes[code]){ errCodes[code] = { code:code, count:0, line:i+1 }; errCodeOrder.push(code); }
+        errCodes[code].count++;
+      }
+      for (var sigI=0; sigI<SIGNATURES.length; sigI++){
+        var sig = SIGNATURES[sigI];
+        if (sig.re.test(line) && !signaturesFound.some(function(s){ return s.id === sig.id; })){
+          signaturesFound.push({ id:sig.id, sev:sig.sev, title:sig.title, detail:sig.detail,
+                                 fix:sig.fix, fixDetail:sig.fixDetail, line:i+1 });
+        }
+      }
       if (isExc){
         excCount++; lastExcIdx = i;
         var em = line.match(/([A-Za-z_][A-Za-z0-9_.]*Exception)\b/);
@@ -689,7 +1109,8 @@
 
       if (/outofmemory|out of memory/i.test(line)) oomCount++;
       if (/unauthorizedaccess|access (?:is )?denied|access to the path/i.test(line)) accessIssues++;
-      if (/(?:failed to|could not|unable to)\s+(?:spawn|create|load)\s+(?:a\s+|the\s+)?(?:ped|vehicle|model|object)/i.test(line) ||
+      if (/(?:failed to|could not|unable to)\s+(?:spawn|create)\s+(?:a\s+|the\s+)?(?:ped|vehicle|model|object)/i.test(line) ||
+          /(?:failed to|could not|unable to)\s+load\s+(?:a\s+|the\s+)?(?:ped|model|object)\b/i.test(line) ||
           /invalid model/i.test(line)) spawnFailures++;
       if (/not supported|unsupported|out of date|outdated version|newer version (?:is )?required|game version.*(?:not|incompatible)|incompatible with (?:this|your)/i.test(line) &&
           unsupportedLines.length < 5){
@@ -703,9 +1124,10 @@
           if (line.toLowerCase().indexOf(name.toLowerCase()) !== -1) legacyWarned[name] = true;
         });
       }
-      if ((/\.ini\b|\.xml\b|config/i.test(line)) &&
-          (/error|invalid|could not parse|failed to parse|warning/i.test(line)) &&
-          configIssues.length < 8){
+      var configLine = ((/\.ini\b|\.xml\b/i.test(line)) &&
+          (/error|invalid|could not parse|failed to parse|warning/i.test(line))) ||
+          (/config/i.test(line) && /could not parse|failed to parse|invalid config|config error/i.test(line));
+      if (configLine && configIssues.length < 8){
         var iniM = line.match(/([A-Za-z0-9_.\-]+\.(?:ini|xml|json|config))\b/i);
         configIssues.push({ line:i+1, file: iniM ? iniM[1] : "", text:redact(stripStamp(line)).slice(0,200) });
       }
@@ -754,9 +1176,13 @@
       }
       var exact = lines.slice(start, end+1).filter(function(l){ return l.trim() !== ""; }).slice(0, 25);
       var excType = "";
-      for (var j=start;j<=end;j++){
+      for (var j=crashIdx;j<=end && !excType;j++){
         var em2 = lines[j].match(/([A-Za-z_][A-Za-z0-9_.]*Exception)\b/);
-        if (em2){ excType = em2[1].split(".").pop(); break; }
+        if (em2) excType = em2[1].split(".").pop();
+      }
+      for (var j2=start;j2<crashIdx && !excType;j2++){
+        var em3 = lines[j2].match(/([A-Za-z_][A-Za-z0-9_.]*Exception)\b/);
+        if (em3) excType = em3[1].split(".").pop();
       }
       var blockText = lines.slice(start, end+1).join("\n");
       var hay = lines.slice(Math.max(0, start-40), end+1).join("\n");
@@ -799,7 +1225,7 @@
       var body = stripStamp(raw);
       if (/error|exception|warning|failed|unhandled|crashed/i.test(body)) continue;
       if (/^\s*at\s/.test(body)) continue;
-      if (/loading plugin|was loaded|initialised|initialized/i.test(body)) continue;
+      if (/loading plugin|was loaded|initialised|initialized|loaded (?:script|asi|effect|resource|vehicle)|started resource|registering script/i.test(body)) continue;
       if (body.length < 12) continue;
       var st = parseTimestamp(raw);
       activity.unshift({ clock: st ? st.clock : "", text: redact(body).slice(0,180), line: a+1 });
@@ -813,6 +1239,9 @@
 
     return {
       totalLines: totalLines,
+      logType: logType, typeInfo: typeInfo, versions: versions,
+      errCodeList: errCodeOrder.map(function(c){ return errCodes[c]; }),
+      signatures: signaturesFound,
       rphVer: rphVer, lspdfrVer: lspdfrVer, gtaDisplay: gtaDisplay,
       loaded: loaded, failed: failed, missing: missing,
       crashedPlugins: crashedPlugins, legacyLoaded: legacyLoaded,
@@ -834,8 +1263,24 @@
   function buildReport(r){
     var crash = r.crash;
     var verdictKind, headline, detail, confidence, health;
+    var isPluginLog = (r.logType === "rph" || r.logType === "lspdfr" || r.logType === "plugin");
+    var itemCap = r.typeInfo.item.charAt(0).toUpperCase() + r.typeInfo.item.slice(1);
+    var critSig = r.signatures.filter(function(s){ return s.sev === "critical"; })[0];
+    var highSig = r.signatures.filter(function(s){ return s.sev === "high"; })[0];
+    var sigVerdict = null;
+    if (critSig && (!isPluginLog || !(crash && crash.owner))) sigVerdict = critSig;
+    else if (highSig && !r.failed.length && crash && !isPluginLog) sigVerdict = highSig;
 
-    if (crash && r.crashNearEnd && (r.excCount > 0 || /crashed|unhandled|fatal/i.test(crash.firstLine))){
+    if (sigVerdict){
+      verdictKind = sigVerdict.sev === "critical" ? "crash" : "fail";
+      headline = sigVerdict.title;
+      detail = sigVerdict.detail + " (First seen at line " + sigVerdict.line + " of " +
+        r.totalLines.toLocaleString() + " in this " + r.typeInfo.label + ".)" +
+        (r.failed.length ? " Also failed to load: " + r.failed.join(", ") + "." : "") +
+        (r.missing.length ? " Missing: " + r.missing.slice(0,3).map(function(m){ return m.name; }).join(", ") + "." : "");
+      confidence = "High";
+      health = sigVerdict.sev === "critical" ? "Crashed" : "Needs attention";
+    } else if (crash && r.crashNearEnd && (r.excCount > 0 || /crashed|unhandled|fatal/i.test(crash.firstLine))){
       verdictKind = "crash";
       headline = "Most likely crashed: " + (crash.owner
         ? crash.owner + " threw " +
@@ -845,24 +1290,24 @@
         (crash.clock ? " (" + crash.clock + ")" : "") +
         ", right where the log stops — that's the classic signature of the crash that ended this session." +
         (crash.owner ? " The error lines point at " + crash.owner + "." : " The log doesn't name the plugin clearly, so check the exact lines below.") +
-        (crash.beforeDuty ? " It happened before going on duty, which points at loading/startup rather than gameplay." : "") +
-        (r.lastCallout && !crash.beforeDuty ? " Last callout in the log: '" + r.lastCallout.name + "'." : "") +
+        (isPluginLog && crash.beforeDuty ? " It happened before going on duty, which points at loading/startup rather than gameplay." : "") +
+        (isPluginLog && r.lastCallout && !crash.beforeDuty ? " Last callout in the log: '" + r.lastCallout.name + "'." : "") +
         (r.failed.length ? " Note: " + r.failed.join(", ") + " also failed to load earlier — fix that too." : "");
       confidence = crash.owner ? "High" : "Medium";
       health = "Crashed";
     } else if (r.failed.length && r.missing.length){
       verdictKind = "fail";
-      headline = "Plugin failed to load: missing " + r.missing[0].name;
-      detail = r.failed.join(", ") + " couldn't start because " + r.missing[0].name +
+      headline = itemCap + " failed to load: missing " + r.missing[0].name;
+      detail = r.failed.join(", ") + " couldn't start, and the log says " + r.missing[0].name +
         " is missing (line " + r.missing[0].line + "). " +
-        (crash ? "There's also an error later in the log — see the last serious error below." : "No crash at the end of this log, so this missing file is the main problem to fix.");
+        (crash && r.crashNearEnd && r.excCount > 0 ? "There's also a crash at the end of the log — see the last serious error below." : "No crash at the end of this log, so this missing file is the main problem to fix.");
       confidence = "High"; health = "Needs attention";
     } else if (r.failed.length){
       verdictKind = "fail";
-      headline = "Plugin failed to load: " + r.failed[0];
+      headline = itemCap + " failed to load: " + r.failed[0];
       detail = r.failed.join(", ") + " didn't load. " +
         (r.missing.length ? "The log mentions missing file " + r.missing[0].name + "." :
-          "The log doesn't name a missing file, so it may be an outdated plugin version for your LSPDFR/RagePluginHook.") +
+          "The log doesn't name a missing file, so it may be an outdated version for your current GTA V setup.") +
         (crash ? " There's also an error later in the log — see below." : "");
       confidence = "Medium"; health = "Needs attention";
     } else if (crash){
@@ -891,39 +1336,64 @@
     /* findings, worst first */
     var findings = [];
     function add(sev, title, detailText){ findings.push({ sev:sev, title:title, detail:detailText }); }
+    var seriousCrash = !!(crash && r.crashNearEnd &&
+      (r.excCount > 0 || /crashed|unhandled|fatal/i.test(crash.firstLine)));
 
-    if (crash && r.crashNearEnd){
+    if (seriousCrash){
       add("critical",
         "Crash at the end of the log" + (crash.owner ? " — " + crash.owner : ""),
         (crash.excType || "Serious error") + " at line " + crash.lineNo +
         (crash.clock ? " (" + crash.clock + ")" : "") +
-        (r.sessionSec != null ? ", " + fmtDuration(r.sessionSec) + " into the session" : "") +
+        (r.sessionSec != null && r.sessionSec >= 1 ? ", " + fmtDuration(r.sessionSec) + " into the session" : "") +
         ". " + (crash.excType ? excMeaning(crash.excType) : ""));
+    } else if (crash && r.crashNearEnd){
+      add("high",
+        "Serious error at the end of the log" + (crash.owner ? " — " + crash.owner : ""),
+        (crash.excType || "Error") + " at line " + crash.lineNo +
+        (crash.clock ? " (" + crash.clock + ")" : "") +
+        ", right where the log stops. No exception/crash line follows it, so this reads as a load/start failure rather than a mid-game crash.");
     } else if (crash){
       add("high", "Serious error mid-session" + (crash.owner ? " — " + crash.owner : ""),
         (crash.excType || "Error") + " at line " + crash.lineNo + ", but the log runs " +
         crash.linesAfter.toLocaleString() + " lines past it, so the session likely survived this one.");
     }
+    r.signatures.forEach(function(sig){
+      if (sigVerdict && sig.id === sigVerdict.id && sig.sev === "critical") return;
+      add(sig.sev, sig.title, sig.detail + " (Line " + sig.line + ".)");
+    });
+    r.errCodeList.slice(0,4).forEach(function(ec){
+      var covered = r.signatures.some(function(s){
+        return (s.id === "heap" && ec.code.indexOf("ERR_MEM") === 0) ||
+               (s.id === "packfile" && ec.code.indexOf("ERR_FIL") === 0) ||
+               (s.id === "d3d-removed" && ec.code.indexOf("ERR_GFX") === 0);
+      });
+      if (covered) return;
+      add(/ERR_(GFX|MEM|FIL)/.test(ec.code) ? "high" : "medium",
+        "GTA V error code: " + ec.code + (ec.count > 1 ? " (×" + ec.count + ")" : ""),
+        errMeaning(ec.code) + " First at line " + ec.line + ".");
+    });
     r.crashedPlugins.forEach(function(name){
       if (crash && crash.owner === name && r.crashNearEnd) return;
       add("high", name + " crashed / was terminated",
-        "RagePluginHook shut this plugin down during the session. Even if the game kept running, that plugin stopped working from that point.");
+        isPluginLog
+          ? "RagePluginHook shut this plugin down during the session. Even if the game kept running, that plugin stopped working from that point."
+          : "It crashed or was stopped during the session. Even if the game kept running, it stopped working from that point.");
     });
     r.failed.forEach(function(name){
       add("high", name + " failed to load",
         r.missing.length ? "It never started — see the missing file below. Anything depending on it will misbehave or stay silent."
-                         : "It never started. No missing file is named, so an outdated version for your LSPDFR is the likely reason.");
+                         : "It never started. No missing file is named, so an outdated version for your current GTA V is the likely reason.");
     });
     r.missing.slice(0,4).forEach(function(miss){
       add("high", "Missing file: " + miss.name,
         "First mentioned at line " + miss.line +
         (miss.version ? ". The log asks for version " + miss.version + " — match that version, not just any copy." : ".") +
-        " It's a dependency another plugin needs.");
+        " Something in this setup needs it and can't find it.");
     });
-    if (r.unsupportedLines.length){
+    if (r.unsupportedLines.length && !r.signatures.some(function(s){ return s.id === "unknown-version"; })){
       add("high", "Version support warning in the log",
         "\"" + r.unsupportedLines[0].text + "\" (line " + r.unsupportedLines[0].line + "). " +
-        "When the game updates, RagePluginHook and LSPDFR usually need matching updates before plugins behave.");
+        "When the game updates, hooks and mods usually need matching updates before anything behaves.");
     }
     if (r.hasVersionMismatch){
       var vmTypes = r.breakdown.filter(function(b){ return VERSION_MISMATCH.indexOf(b.type) !== -1; })
@@ -956,38 +1426,38 @@
         "\"" + r.topRepeated.sample + "\" — first at line " + r.topRepeated.firstLine +
         ". Spam like this means a plugin is stuck retrying something; it can drag performance down and bury the real error.");
     }
-    var legacyAll = r.legacyLoaded.slice();
-    r.legacyWarned.forEach(function(n){ if (legacyAll.indexOf(n) === -1) legacyAll.push(n); });
+    var legacyAll = isPluginLog ? r.legacyLoaded.slice() : [];
+    if (isPluginLog) r.legacyWarned.forEach(function(n){ if (legacyAll.indexOf(n) === -1) legacyAll.push(n); });
     if (legacyAll.length){
       add("medium", "Older-generation plugin" + (legacyAll.length === 1 ? "" : "s") + ": " + legacyAll.join(", "),
         "Built for much older LSPDFR versions. They can still work, but they're a common source of random crashes — check for a current version or a modern replacement, and test without them if crashes continue.");
     }
     if (r.duplicateLoads.length){
       add("medium", "Loaded more than once: " + r.duplicateLoads.join(", "),
-        "Duplicate copies of the same plugin (often an old .dll left in another folder) can conflict with each other. Keep one copy, in plugins/LSPDFR.");
+        "Duplicate copies of the same file (often an old .dll left in another folder) can conflict with each other. Keep one copy, in the folder its readme says.");
     }
-    if (!r.lspdfrLoaded && r.loaded.length){
+    if (r.logType === "rph" && !r.lspdfrLoaded && r.loaded.length){
       add("medium", "LSPDFR itself not seen loading",
         "No \"LSPD First Response\" load line in this log. If you pasted a partial log that explains it; if this is the whole file, LSPDFR may not be installed or enabled in RagePluginHook settings.");
     }
-    if (r.dutyIdx === -1 && r.loaded.length && verdictKind !== "ok"){
+    if (isPluginLog && r.dutyIdx === -1 && r.loaded.length && verdictKind !== "ok"){
       add("low", "Never went on duty in this log",
         "The session ended (or the log was cut) before going on duty, so look at loading/startup problems first, not callouts.");
     }
     if (r.loaded.length >= 30){
-      add("low", r.loaded.length + " plugins loaded",
-        "That's a heavy loadout. More plugins means more chances for two of them to fight — if crashes are random, trimming rarely-used ones helps stability more than any single fix.");
+      add("low", r.loaded.length + " " + r.typeInfo.items + " loaded",
+        "That's a heavy loadout. More of them means more chances for two to fight — if crashes are random, trimming rarely-used ones helps stability more than any single fix.");
     } else if (r.loaded.length >= 20){
-      add("low", r.loaded.length + " plugins loaded",
+      add("low", r.loaded.length + " " + r.typeInfo.items + " loaded",
         "A fairly heavy loadout. Fine if it's stable, but worth remembering when a crash has no clear owner.");
     }
     if (r.warnCount >= 50){
       add("low", plural(r.warnCount, "warning") + " in the log",
         "Most warnings are harmless, but this many usually means a few plugins are unhappy. The repeated-line check above shows if one plugin is doing most of the complaining.");
     }
-    if (!r.rphVer && !r.lspdfrVer && !r.gtaDisplay){
+    if (!r.versions.length){
       add("low", "No version lines found",
-        "This looks like a partial log. The full file (from the top) shows RagePluginHook, LSPDFR, and GTA V versions, which makes version problems much easier to spot.");
+        "This looks like a partial log. The full file (from the top) usually shows version numbers, which makes version problems much easier to spot.");
     }
     if (!findings.length){
       add("info", "Nothing wrong found",
@@ -1000,20 +1470,39 @@
     var fixes = [];
     function fix(title, detailText){ fixes.push({ title:title, detail:detailText }); }
 
+    r.signatures.slice().sort(function(a,b){
+      var rank = { critical:0, high:1, medium:2 };
+      return rank[a.sev] - rank[b.sev];
+    }).forEach(function(sig){ fix(sig.fix, sig.fixDetail); });
     r.missing.slice(0,3).forEach(function(miss){
-      fix("Install / reinstall " + miss.name + (miss.version ? " (version " + miss.version + ")" : ""),
-        "Get it from the original download of the plugin that needs it — it's usually in that plugin's zip — and put it where its readme says (normally the GTA V main folder or plugins/LSPDFR). Don't grab random .dll files from fix-it sites; wrong versions cause the next crash.");
+      var where = /\.vcf$/i.test(miss.name)
+        ? "It's an ELS vehicle config — it belongs in the ELS pack_default folder (or the pack folder your ELS.ini points at), named exactly after the vehicle model."
+        : /\.(fx|fxh)$/i.test(miss.name)
+        ? "It's a ReShade effect/include file — reinstall the effect pack your preset needs so the file lands in the shaders folder the preset points at."
+        : /\.(rpf|meta)$/i.test(miss.name)
+        ? "It's a game/mod data file — check the mod that needs it is installed completely, in the mods folder, and built for your GTA V version."
+        : "Get it from the original download of the mod that needs it — it's usually in that mod's zip — and put it where its readme says (normally the GTA V main folder, plugins/LSPDFR, or the scripts folder). Don't grab random .dll files from fix-it sites; wrong versions cause the next crash.";
+      fix("Install / reinstall " + miss.name + (miss.version ? " (version " + miss.version + ")" : ""), where);
     });
-    if (r.unsupportedLines.length){
-      fix("Update RagePluginHook and LSPDFR to match your GTA V",
-        "After a game update, the hook and LSPDFR need their matching updates before anything else is worth debugging. Update those first, then retest before touching plugins.");
+    if (r.unsupportedLines.length && !r.signatures.some(function(s){ return s.id === "unknown-version"; })){
+      fix(isPluginLog ? "Update RagePluginHook and LSPDFR to match your GTA V"
+                      : "Update this mod/hook to match your GTA V version",
+        "After a game update, hooks and mods need their matching updates before anything else is worth debugging. Update those first, then retest before touching anything else.");
     }
-    if (crash && r.crashNearEnd && crash.owner){
+    if (seriousCrash && crash.owner && !sigVerdict){
+      var pullOut = isPluginLog ? "Move its .dll out of plugins/LSPDFR"
+        : r.logType === "shvdn" ? "Move it out of the scripts folder"
+        : (r.logType === "shv" || r.logType === "asi" || r.logType === "els") ? "Move its .asi file out of the GTA V folder"
+        : r.logType === "reshade" ? "Disable that effect in your preset"
+        : (r.logType === "fivem" || r.logType === "ragemp" || r.logType === "altv") ? "Stop/disable that resource (or leave that server and test on another)"
+        : "Disable/remove it";
       fix("Update " + crash.owner + ", or pull it out and retest",
-        "Check for a newer " + crash.owner + " that matches your LSPDFR version. No update? Move its .dll out of plugins/LSPDFR, launch, and do the same thing that crashed. If the crash stops, " + crash.owner + " (or a conflict with it) is the culprit — report it with this log.");
-    } else if (crash && r.crashNearEnd){
+        "Check for a newer " + crash.owner + " that matches your current GTA V setup. No update? " + pullOut + ", launch, and do the same thing that crashed. If the crash stops, " + crash.owner + " (or a conflict with it) is the culprit — report it with this log.");
+    } else if (seriousCrash && !sigVerdict){
       fix("Find the culprit by elimination (the log doesn't name it)",
-        "Move half your plugins out of plugins/LSPDFR and retest. Still crashes? The culprit is in the half still installed — halve again. Stops crashing? It's in the half you removed. Two or three rounds usually corners it.");
+        isPluginLog
+          ? "Move half your plugins out of plugins/LSPDFR and retest. Still crashes? The culprit is in the half still installed — halve again. Stops crashing? It's in the half you removed. Two or three rounds usually corners it."
+          : "Disable/remove half your " + r.typeInfo.items + " and retest. Still crashes? The culprit is in the half still installed — halve again. Stops crashing? It's in the half you removed. Two or three rounds usually corners it.");
     }
     if (r.hasVersionMismatch){
       fix("Reinstall the mismatched plugin + dependencies as one set",
@@ -1022,8 +1511,8 @@
     r.failed.forEach(function(name){
       if (crash && crash.owner === name) return;
       fix("Sort out " + name + " (failed to load)",
-        r.missing.length ? "Fix the missing file above first, then make sure " + name + " is the latest version for your LSPDFR. If it's old and unmaintained, removing it is better than fighting it."
-                         : "Make sure it's the latest version for your LSPDFR, with all its dependencies installed. If it's old and unmaintained, removing it is better than fighting it.");
+        r.missing.length ? "Fix the missing file above first, then make sure " + name + " is the latest version for your current GTA V setup. If it's old and unmaintained, removing it is better than fighting it."
+                         : "Make sure it's the latest version for your current GTA V setup, with all its dependencies installed. If it's old and unmaintained, removing it is better than fighting it.");
     });
     if (r.configIssues.length || r.hasConfigExc){
       var cfgFile2 = "";
@@ -1052,11 +1541,21 @@
         "Move them out, retest the same situation. If things stabilise, replace them with current alternatives instead of putting them back.");
     }
     if (verdictKind === "ok"){
-      fix("Reproduce the crash, then check the fresh log",
-        "Launch, go on duty, do what crashed it, quit, and grab RagePluginHook.log before launching again. That log is the one that will name the culprit.");
+      fix("Reproduce the problem, then check the fresh log",
+        isPluginLog
+          ? "Launch, go on duty, do what crashed it, quit, and grab RagePluginHook.log before launching again. That log is the one that will name the culprit."
+          : "Launch again, do what caused the problem, quit, and grab this same log before launching again — most GTA V logs are overwritten each launch, and the fresh one is the one that will name the culprit.");
     } else {
-      fix("Still crashing? Do a clean-baseline test",
-        "Rename your mods folder to mods_off, move .asi files out of the GTA V folder, and launch with only LSPDFR. Stable? Add things back a few at a time. Still crashing on a clean baseline? Verify your game files in Steam/Epic/Rockstar Launcher, then update RagePluginHook + LSPDFR.");
+      var baseline = isPluginLog
+        ? "Rename your mods folder to mods_off, move .asi files out of the GTA V folder, and launch with only LSPDFR. Stable? Add things back a few at a time. Still crashing on a clean baseline? Verify your game files in Steam/Epic/Rockstar Launcher, then update RagePluginHook + LSPDFR."
+        : (r.logType === "launcher" || r.logType === "socialclub")
+        ? "Try launching the clean game with mods temporarily out of the way (rename mods to mods_off, move .asi files out). If the clean game won't launch either, it's launcher/account/game files: verify game files in Steam/Epic/Rockstar Launcher and reinstall the launcher."
+        : (r.logType === "fivem" || r.logType === "ragemp" || r.logType === "altv")
+        ? "Clear the client cache and test on a different server. Crashes everywhere? Reinstall the client clean. Only on one server/resource? That server's resource is the culprit — send them this report."
+        : r.logType === "reshade"
+        ? "Rename dxgi.dll (or d3d11.dll) in the GTA V folder to disable ReShade and launch. Stable without it? Rebuild the preset on a current ReShade + effect pack. Still crashing? The problem is elsewhere — check ScriptHookV.log / RagePluginHook.log next."
+        : "Rename your mods folder to mods_off, move .asi files and scripts out of the GTA V folder, and launch the clean game. Stable? Add things back a few at a time. Still crashing clean? Verify your game files in Steam/Epic/Rockstar Launcher, then update ScriptHookV and your hooks.";
+      fix("Still crashing? Do a clean-baseline test", baseline);
       fix("Post the report in APEX HQ",
         "Copy the Discord report below and post it in #help or #test-reports with what you were doing when it crashed — the callout, the area, anything you just installed. That detail plus the report is what gets it solved.");
     }
@@ -1080,13 +1579,17 @@
     var healthClass = rep.health === "Crashed" ? "bad" :
                       rep.health === "Needs attention" ? "warnp" :
                       rep.health === "Minor issues" ? "infop" : "good";
+    var isPluginLog = (r.logType === "rph" || r.logType === "lspdfr" || r.logType === "plugin");
     var pills = [
+      "<span class='pill infop'><span class='dot'></span>Log type: <strong>" + esc(r.typeInfo.label) + "</strong></span>",
       "<span class='pill " + healthClass + "'><span class='dot'></span>Log health: <strong>" + esc(rep.health) + "</strong></span>",
       "<span class='pill infop'><span class='dot'></span>Verdict confidence: <strong>" + esc(rep.confidence) + "</strong></span>"
     ];
-    if (r.sessionSec != null) pills.push("<span class='pill'><span class='dot'></span>Session length: <strong>" + esc(fmtDuration(r.sessionSec)) + "</strong></span>");
-    pills.push("<span class='pill'><span class='dot'></span>Plugins loaded: <strong>" + r.loaded.length + "</strong></span>");
-    if (r.lastCallout) pills.push("<span class='pill'><span class='dot'></span>Last callout: <strong>" + esc(r.lastCallout.name) + "</strong></span>");
+    if (r.sessionSec != null && r.sessionSec >= 1) pills.push("<span class='pill'><span class='dot'></span>Session length: <strong>" + esc(fmtDuration(r.sessionSec)) + "</strong></span>");
+    pills.push("<span class='pill'><span class='dot'></span>" +
+      esc(r.typeInfo.items.charAt(0).toUpperCase() + r.typeInfo.items.slice(1)) +
+      " loaded: <strong>" + r.loaded.length + "</strong></span>");
+    if (isPluginLog && r.lastCallout) pills.push("<span class='pill'><span class='dot'></span>Last callout: <strong>" + esc(r.lastCallout.name) + "</strong></span>");
     $("verdictPills").innerHTML = pills.join("");
 
     var apexInvolved = (crash && crash.owner && isApex(crash.owner)) || r.failed.some(isApex) || r.crashedPlugins.some(isApex);
@@ -1119,12 +1622,15 @@
 
     var tl = [];
     function tlRow(k, v){ tl.push("<div><dt>" + esc(k) + "</dt><dd class='plain-dd'>" + esc(v) + "</dd></div>"); }
+    tlRow("Log type", r.typeInfo.label);
     tlRow("Log starts", r.firstStamp ? r.firstStamp.label : "no timestamps found");
     tlRow("Log ends", r.lastStamp ? r.lastStamp.label : "—");
-    if (r.sessionSec != null) tlRow("Session length", fmtDuration(r.sessionSec));
-    tlRow("Went on duty", r.dutyIdx >= 0 ? (r.dutyStamp ? "yes, " + r.dutyStamp.clock : "yes") : "not in this log");
-    tlRow("Callouts seen", r.calloutCount ? String(r.calloutCount) : "none spotted");
-    if (r.lastCallout) tlRow("Last callout", r.lastCallout.name + (r.lastCallout.clock ? " (" + r.lastCallout.clock + ")" : ""));
+    if (r.sessionSec != null && r.sessionSec >= 1) tlRow("Session length", fmtDuration(r.sessionSec));
+    if (isPluginLog){
+      tlRow("Went on duty", r.dutyIdx >= 0 ? (r.dutyStamp ? "yes, " + r.dutyStamp.clock : "yes") : "not in this log");
+      tlRow("Callouts seen", r.calloutCount ? String(r.calloutCount) : "none spotted");
+      if (r.lastCallout) tlRow("Last callout", r.lastCallout.name + (r.lastCallout.clock ? " (" + r.lastCallout.clock + ")" : ""));
+    }
     if (crash) tlRow("Last serious error", "line " + crash.lineNo + (crash.clock ? ", " + crash.clock : ""));
     tlRow("Lines checked", r.totalLines.toLocaleString());
     $("timelineRows").innerHTML = tl.join("");
@@ -1135,9 +1641,15 @@
         return "<li>" + (a.clock ? "<span class='when'>" + esc(a.clock) + " · line " + a.line + "</span>" : "") + esc(a.text) + "</li>";
       }).join("") : "";
 
-    $("vRph").textContent = r.rphVer || "not in log";
-    $("vLspdfr").textContent = r.lspdfrVer || "not in log";
-    $("vGta").textContent = r.gtaDisplay || "not in log";
+    var versionRowsHtml = "<div><dt>Log type</dt><dd class='plain-dd'>" + esc(r.typeInfo.label) + "</dd></div>";
+    if (r.versions.length){
+      versionRowsHtml += r.versions.map(function(v){
+        return "<div><dt>" + esc(v.label) + "</dt><dd>" + esc(v.value) + "</dd></div>";
+      }).join("");
+    } else {
+      versionRowsHtml += "<div><dt>Versions</dt><dd class='plain-dd'>none found in log</dd></div>";
+    }
+    $("versionRows").innerHTML = versionRowsHtml;
     $("sourceLine").textContent = sourceLabel + " · " + r.totalLines.toLocaleString() + " lines checked on this device.";
 
     $("breakdownList").innerHTML = r.breakdown.slice(0,8).map(function(b){
@@ -1148,7 +1660,11 @@
     $("breakdownList").style.display = r.breakdown.length ? "grid" : "none";
     $("breakdownEmpty").style.display = r.breakdown.length ? "none" : "block";
 
-    $("loadedTitle").textContent = "Plugins loaded (" + r.loaded.length + ")";
+    $("loadedTitle").textContent = r.typeInfo.loaded + " (" + r.loaded.length + ")";
+    $("failedTitle").textContent = r.typeInfo.failed;
+    $("loadedNote").innerHTML = isPluginLog
+      ? "<span class='tag'>APEX</span> marks Apex HQ plugins. <span class='tag amber'>OLDER</span> marks older-generation plugins worth checking for updates."
+      : "Everything this log shows loading successfully, in the order it loaded.";
     $("loadedList").innerHTML = r.loaded.slice(0,100).map(function(name){
       var apex = isApex(name), legacy = !apex && isLegacy(name);
       return "<li class='" + (apex ? "apex" : legacy ? "legacy" : "") + "'>" + esc(name) +
@@ -1191,16 +1707,17 @@
 
     /* reports */
     var topError = crash ? crash.firstLine.slice(0, 280) : "none";
+    var versionsText = r.versions.length
+      ? r.versions.map(function(v){ return v.label + ": " + v.value; }).join(" · ")
+      : "no version lines in log";
     var discordLines = [
-      "**Apex Log Checker report**",
+      "**Apex Log Checker report** — " + r.typeInfo.label,
       "Verdict: " + rep.headline + " (confidence: " + rep.confidence + ")",
       "Log health: " + rep.health +
         (r.sessionSec != null ? " · Session: " + fmtDuration(r.sessionSec) : "") +
-        (r.lastCallout ? " · Last callout: " + r.lastCallout.name : ""),
-      "RagePluginHook: " + (r.rphVer || "not in log") +
-        " · LSPDFR: " + (r.lspdfrVer || "not in log") +
-        " · GTA V: " + (r.gtaDisplay || "not in log"),
-      "Plugins loaded (" + r.loaded.length + "): " +
+        (isPluginLog && r.lastCallout ? " · Last callout: " + r.lastCallout.name : ""),
+      versionsText,
+      r.typeInfo.loaded + " (" + r.loaded.length + "): " +
         (r.loaded.length ? r.loaded.slice(0,20).join(", ") + (r.loaded.length > 20 ? ", …" : "") : "none found"),
       "Failed to load: " + (r.failed.length ? r.failed.join(", ") : "none") +
         " · Crashed: " + (r.crashedPlugins.length ? r.crashedPlugins.join(", ") : "none"),
@@ -1215,6 +1732,7 @@
 
     var full = [];
     full.push("APEX LOG CHECKER — FULL REPORT");
+    full.push("Log type: " + r.typeInfo.label);
     full.push("Source: " + sourceLabel + " · " + r.totalLines + " lines");
     full.push("");
     full.push("VERDICT: " + rep.headline);
@@ -1228,9 +1746,8 @@
     full.push("EVERYTHING FOUND:");
     rep.findings.forEach(function(f){ full.push("- [" + f.sev.toUpperCase() + "] " + f.title + "\n  " + f.detail); });
     full.push("");
-    full.push("VERSIONS: RagePluginHook " + (r.rphVer || "not in log") +
-      " · LSPDFR " + (r.lspdfrVer || "not in log") + " · GTA V " + (r.gtaDisplay || "not in log"));
-    full.push("PLUGINS LOADED (" + r.loaded.length + "): " + (r.loaded.join(", ") || "none found"));
+    full.push("VERSIONS: " + versionsText);
+    full.push(r.typeInfo.loaded.toUpperCase() + " (" + r.loaded.length + "): " + (r.loaded.join(", ") || "none found"));
     full.push("FAILED TO LOAD: " + (r.failed.join(", ") || "none"));
     full.push("CRASHED / TERMINATED: " + (r.crashedPlugins.join(", ") || "none"));
     full.push("MISSING FILES: " + (r.missing.map(function(m){ return m.name + (m.version ? " v" + m.version : "") + " (line " + m.line + ")"; }).join(", ") || "none"));
@@ -1258,49 +1775,50 @@
     resultsEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
-  function analyze(text, sourceLabel){
+  function analyze(text, sourceLabel, filename){
     hideMsg();
     var trimmed = (text || "").trim();
     if (!trimmed){
-      showMsg("warn","<strong>Nothing to check yet.</strong> Paste your log text, upload the file, or tap <strong>Try sample log</strong> to see how it works.");
+      showMsg("warn","<strong>Nothing to check yet.</strong> Paste your log text, upload the file, or tap <strong>Try a sample log</strong> to see how it works.");
       resultsEl.className = "";
       return;
     }
     var weird = (trimmed.match(/�/g) || []).length;
     if (weird > 40 || trimmed.indexOf("\u0000") !== -1){
-      showMsg("warn","<strong>That doesn't look like a text log.</strong> It may be a zip, a screenshot, or a game file. Unzip it first if needed, then pick <span class='mono'>RagePluginHook.log</span> from your main GTA V folder.");
+      showMsg("warn","<strong>That doesn't look like a text log.</strong> It may be a zip, a screenshot, or a game file. Unzip it first if needed, then pick a <span class='mono'>.log</span> file from your GTA V setup — the guide below the upload box lists them all.");
       resultsEl.className = "";
       return;
     }
-    var looksLikeLog = /ragepluginhook|rage plugin hook|lspdfr|lspd first response|plugin|exception|callout/i.test(trimmed);
+    var looksLikeLog = /ragepluginhook|rage plugin hook|lspdfr|lspd first response|scripthook|els\b|fivem|citizenfx|reshade|social club|rockstar|openiv|asi\b|plugin|script|resource|exception|error|warning|failed|callout|gta ?v|grand theft auto/i.test(trimmed) ||
+      /\[\d{1,2}:\d{2}:\d{2}/.test(trimmed) || /\bERR_[A-Z]/.test(trimmed);
     if (!looksLikeLog){
-      showMsg("warn","<strong>Hmm — this doesn't look like a RagePluginHook log.</strong> No plugin, LSPDFR, or error lines in it. Make sure you grabbed <span class='mono'>RagePluginHook.log</span> from your main GTA V folder (not a crash dump or a settings file), then try again. The sample log shows what a real one looks like.");
+      showMsg("warn","<strong>Hmm — this doesn't look like a GTA V log.</strong> No game, mod, or error lines in it. Make sure you grabbed a <span class='mono'>.log</span> file (not a crash dump or a settings file) — the guide below the upload box shows every log and where it lives. The sample logs show what real ones look like.");
       resultsEl.className = "";
       return;
     }
-    var r = analyzeLog(text);
+    var r = analyzeLog(text, filename || sourceLabel);
     render(r, buildReport(r), sourceLabel);
   }
-  function analyzeAsync(text, label){
+  function analyzeAsync(text, label, filename){
     showMsg("info","<strong>Checking your log…</strong> This happens on your device — big logs can take a few seconds.");
-    setTimeout(function(){ analyze(text, label); }, 30);
+    setTimeout(function(){ analyze(text, label, filename); }, 30);
   }
   function handleFile(file){
     if (!file) return;
     if (file.size === 0){
-      showMsg("warn","<strong>That file is empty.</strong> If GTA V crashed before RagePluginHook could write anything, launch once more, reproduce the crash, then grab the fresh log.");
+      showMsg("warn","<strong>That file is empty.</strong> If GTA V crashed before anything could be written, launch once more, reproduce the problem, then grab the fresh log.");
       resultsEl.className = "";
       return;
     }
     if (file.size > MAX_BYTES){
-      showMsg("warn","<strong>That file is huge (" + (file.size/1024/1024).toFixed(1) + " MB)</strong> — bigger than a normal RagePluginHook log. If it really is your log, paste just the last few thousand lines instead; the crash is almost always near the end.");
+      showMsg("warn","<strong>That file is huge (" + (file.size/1024/1024).toFixed(1) + " MB)</strong> — bigger than a normal GTA V log. If it really is your log, paste just the last few thousand lines instead; the crash is almost always near the end.");
       resultsEl.className = "";
       return;
     }
     showMsg("info","<strong>Reading " + esc(file.name) + "…</strong> It stays on this device.");
-    var done = function(text){ analyzeAsync(text, file.name); };
+    var done = function(text){ analyzeAsync(text, file.name, file.name); };
     var fail = function(){
-      showMsg("warn","<strong>Couldn't read that file.</strong> Try copying <span class='mono'>RagePluginHook.log</span> somewhere else and picking the copy, or open it and paste the text instead.");
+      showMsg("warn","<strong>Couldn't read that file.</strong> Try copying the log somewhere else and picking the copy, or open it and paste the text instead.");
     };
     if (file.text){
       file.text().then(done).catch(fail);
@@ -1313,10 +1831,18 @@
   }
 
   /* ---------- wiring ---------- */
-  $("sampleBtn").addEventListener("click", function(){
-    $("pasteBox").value = SAMPLE;
-    analyzeAsync(SAMPLE, "Sample log");
-  });
+  function runSample(key){
+    var s = SAMPLES[key] || SAMPLES.rph;
+    $("pasteBox").value = s.text;
+    analyzeAsync(s.text, s.label, s.file);
+  }
+  $("sampleBtn").addEventListener("click", function(){ runSample("rph"); });
+  var sampleChips = document.querySelectorAll("#sampleGrid .sample-chip");
+  for (var chipI=0; chipI<sampleChips.length; chipI++){
+    (function(chip){
+      chip.addEventListener("click", function(){ runSample(chip.getAttribute("data-sample")); });
+    })(sampleChips[chipI]);
+  }
   $("pasteBtn").addEventListener("click", function(){
     analyzeAsync($("pasteBox").value, "Pasted log");
   });
@@ -1395,7 +1921,8 @@
   });
 
   /* exposed for testing the parser without a browser */
-  window.ApexLogChecker = { analyzeLog: analyzeLog, buildReport: buildReport, sample: SAMPLE };
+  window.ApexLogChecker = { analyzeLog: analyzeLog, buildReport: buildReport, sample: SAMPLE,
+                            samples: SAMPLES, detectLogType: detectLogType };
 })();
 </script>
 </body>
